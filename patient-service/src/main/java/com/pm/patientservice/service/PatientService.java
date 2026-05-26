@@ -11,6 +11,7 @@ import com.pm.patientservice.mapper.PatientMapper;
 import com.pm.patientservice.model.Patient;
 import com.pm.patientservice.repository.PatientRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,7 +35,14 @@ public class PatientService {
         this.kafkaProducer = kafkaProducer;
     }
 
+    @Cacheable(
+            value = "patients",
+            key = "#page + '-' + #size + '-' + #sort + '-' + #sortField",
+            condition = "#search == ''"
+    )
     public PagedPatientResponseDTO getPatients(int page, int size, String sort, String sortField, String search) {
+
+        log.info("[REDIS]: Cache miss - fetching from database");
 
         Pageable pageable = PageRequest.of(page - 1, size,
                 sort.equalsIgnoreCase("desc")
