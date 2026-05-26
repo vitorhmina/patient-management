@@ -1,5 +1,6 @@
 ### PUT request to update a existing patient
 PUT http://localhost:4000/patients/{id}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {

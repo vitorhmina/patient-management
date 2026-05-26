@@ -2,34 +2,35 @@ package com.pm.patientservice.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.Size;
+import lombok.*;
 
 import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
-@Data
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
-@NoArgsConstructor
 @Builder
 public class Patient {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID id;
 
-    @NotNull
+    @NotBlank
+    @Size(min = 2, max = 100)
     private String name;
 
-    @NotNull
+    @NotBlank
     @Email
-    @Column(unique = true)
+    @Column(unique = true, nullable = false)
     private String email;
 
-    @NotNull
+    @NotBlank
+    @Size(min = 5, max = 255)
     private String address;
 
     @NotNull
@@ -37,4 +38,32 @@ public class Patient {
 
     @NotNull
     private LocalDate registeredDate;
+
+    public void setName(String name) {
+        if (name == null || name.trim().length() < 2) {
+            throw new IllegalArgumentException("Name must be at least 2 characters");
+        }
+        this.name = name.trim();
+    }
+
+    public void setEmail(String email) {
+        if (email == null || !email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            throw new IllegalArgumentException("Invalid email format");
+        }
+        this.email = email.toLowerCase();
+    }
+
+    public void setAddress(String address) {
+        if (address == null || address.trim().length() < 5) {
+            throw new IllegalArgumentException("Address too short");
+        }
+        this.address = address.trim();
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        if (dateOfBirth == null || dateOfBirth.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Date of birth cannot be in the future");
+        }
+        this.dateOfBirth = dateOfBirth;
+    }
 }

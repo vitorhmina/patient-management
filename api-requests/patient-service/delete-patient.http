@@ -1,4 +1,5 @@
 ### DELETE request to delete a existing patient
 DELETE http://localhost:4000/patients/{id}
+Authorization: Bearer {{token}}
 
 ###

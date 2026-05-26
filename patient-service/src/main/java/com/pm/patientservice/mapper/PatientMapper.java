@@ -18,14 +18,13 @@ public class PatientMapper {
         return patientDTO;
     }
 
-    public static Patient toModel(PatientRequestDTO patientRequestDTO) {
-        Patient patient = new Patient();
-        patient.setName(patientRequestDTO.getName());
-        patient.setAddress(patientRequestDTO.getAddress());
-        patient.setEmail(patientRequestDTO.getEmail());
-        patient.setDateOfBirth(LocalDate.parse(patientRequestDTO.getDateOfBirth()));
-        patient.setRegisteredDate(LocalDate.parse(patientRequestDTO.getRegisteredDate()));
-
-        return patient;
+    public static Patient toModel(PatientRequestDTO dto) {
+        return Patient.builder()
+                .name(dto.getName())
+                .email(dto.getEmail())
+                .address(dto.getAddress())
+                .dateOfBirth(LocalDate.parse(dto.getDateOfBirth()))
+                .registeredDate(LocalDate.parse(dto.getRegisteredDate()))
+                .build();
     }
 }
