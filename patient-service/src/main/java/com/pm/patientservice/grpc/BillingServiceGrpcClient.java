@@ -49,7 +49,7 @@ public class BillingServiceGrpcClient {
 
         log.warn("[CIRCUIT BREAKER]: Billing Service is unavailable. Triggered fallback: {}", t.getMessage());
 
-        kafkaProducer.sendEvent(patientId, name, email);
+        kafkaProducer.sendBillingAccountEvent(patientId, name, email);
 
         return BillingResponse.newBuilder()
                 .setAccountId("")

@@ -18,6 +18,8 @@ services:
       - patient-service-db
       - billing-service
       - kafka
+    ports:
+      - '4000:4000'
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://patient-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -125,6 +127,21 @@ services:
     networks:
       - internal
 
+  prometheus:
+    image: 'prom/prometheus:latest'
+    ports:
+      - '9090:9090'
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - internal
+
+  grafana:
+    image: 'grafana/grafana:latest'
+    ports:
+      - '3000:3000'
+    networks:
+      - internal
 
 networks:
   internal:
