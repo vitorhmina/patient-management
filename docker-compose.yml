@@ -147,8 +147,6 @@ services:
     build:
       context: ./appointment-service
       dockerfile: Dockerfile
-    ports:
-      - '4006:4006'
     depends_on:
       - kafka
     environment:
