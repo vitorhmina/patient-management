@@ -143,6 +143,38 @@ services:
     networks:
       - internal
 
+  appointment-service:
+    build:
+      context: ./appointment-service
+      dockerfile: Dockerfile
+    ports:
+      - '4006:4006'
+    depends_on:
+      - kafka
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://appointment-service-db:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_SQL_INIT_MODE: always
+
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - internal
+
+  appointment-service-db:
+    image: 'postgres:latest'
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - '${APPOINTMENT_DB_PORT}:5432'
+    networks:
+      - internal
+
+
+
 networks:
   internal:
     driver: bridge

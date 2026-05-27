@@ -89,7 +89,7 @@ public class PatientService {
         log.info("Billing account created successfully for patientId={}", newPatient.getId());
 
         try {
-            kafkaProducer.sendEvent(newPatient);
+            kafkaProducer.sendPatientCreatedEvent(newPatient);
             log.info("Kafka event sent successfully for patientId={}", newPatient.getId());
         } catch (Exception e) {
             log.error("Failed to send Kafka event for patientId={}", newPatient.getId());
@@ -111,6 +111,9 @@ public class PatientService {
         patient.setDateOfBirth(LocalDate.parse(patientRequestDTO.getDateOfBirth()));
 
         Patient updatedPatient = patientRepository.save(patient);
+
+        kafkaProducer.sendPatientUpdatedEvent(updatedPatient);
+
         return PatientMapper.toDTO(updatedPatient);
     }
 
