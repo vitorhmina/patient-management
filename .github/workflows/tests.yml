@@ -1,0 +1,69 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  service:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - analytics-service
+          - api-gateway
+          - appointment-service
+          - auth-service
+          - billing-service
+          - patient-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: ${{ matrix.service }}/pom.xml
+      - run: mvn -B verify
+        working-directory: ${{ matrix.service }}
+
+  whole-system:
+    name: Whole system
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: integration-tests/pom.xml
+      - name: Start the system
+        run: |
+          cp .env.example .env
+          echo "JWT_SECRET=$(openssl rand -base64 32)" >> .env
+          docker compose up --build --detach api-gateway auth-service patient-service appointment-service analytics-service redis
+      - name: Wait until patients can be listed
+        run: |
+          for attempt in $(seq 60); do
+            token=$(curl -s localhost:4004/auth/login -H "Content-Type: application/json" \
+              -d '{"email":"testuser@test.com","password":"password123"}' | jq -r '.token // empty' || true)
+            if [ -n "$token" ] && curl -sf -o /dev/null -H "Authorization: Bearer $token" localhost:4004/api/patients; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - run: mvn -B test
+        working-directory: integration-tests
+      - name: Show service logs
+        if: failure()
+        run: docker compose logs --tail 100
