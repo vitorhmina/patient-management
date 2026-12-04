@@ -43,8 +43,26 @@ services:
     ports:
       - '4001:4001'
       - '9001:9001'
+    depends_on:
+      - billing-service-db
+      - kafka
     environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://billing-service-db:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - internal
+
+  billing-service-db:
+    image: 'postgres:latest'
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - '${BILLING_DB_PORT}:5432'
     networks:
       - internal
 
