@@ -1,5 +1,7 @@
 # Patient Management
 
+[![Tests](https://github.com/vitorhmina/patient-management/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/vitorhmina/patient-management/actions/workflows/tests.yml)
+
 A backend for managing patients and their appointments, built as six Spring Boot microservices. They talk to each other over REST, gRPC and Kafka, behind one API gateway that handles login checks and rate limiting.
 
 **Stack:** Java 21, Spring Boot 4, Spring Cloud Gateway, Kafka, gRPC, PostgreSQL, Redis, Resilience4j, Prometheus, Grafana, Docker Compose
@@ -98,12 +100,21 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 
 ### Tests
 
+Each service has its own tests. The ones that need PostgreSQL or Kafka start them with Testcontainers, so Docker has to be running:
+
+```bash
+cd patient-service
+mvn verify
+```
+
 The integration tests call the running system through the gateway. They cover login, listing patients and the rate limit:
 
 ```bash
 cd integration-tests
 mvn test
 ```
+
+GitHub Actions runs all of them on every pull request and every push to `main`.
 
 ## What happens when a patient is created
 
@@ -128,8 +139,6 @@ Prometheus collects the patient service's metrics, including a counter of cache 
 
 ## Known issues
 
-- The billing and appointment services don't receive Kafka events yet. Appointments keep a patient's old name after a rename, and billing requests sent to the fallback wait on Kafka.
-- The analytics service listens to the topic `patient`, but events go to `patient.created` and `patient.updated`.
 - A new or changed patient can take up to 10 minutes to show in the patient list, because the cache isn't cleared on changes.
 - The OpenAPI pages for patients and appointments (`/api-docs/patients`, `/api-docs/appointments`) return an error. The one for auth works.
 - While billing is down, creating a patient can take 30 seconds, because the gRPC call has no time limit.
