@@ -53,6 +53,13 @@ spring:
               filters:
                 - StripPrefix=1
                 - JwtValidation
+            - id: billing-service-route
+              uri: http://billing-service:4001
+              predicates:
+                - Path=/api/billing-accounts/**
+              filters:
+                - StripPrefix=1
+                - JwtValidation
             - id: api-docs-appointment-route
               uri: http://appointment-service:4006
               predicates:
