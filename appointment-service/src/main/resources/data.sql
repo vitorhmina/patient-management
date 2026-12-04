@@ -33,7 +33,7 @@ SELECT
     'Initial Consultation',
     0
 WHERE NOT EXISTS (
-    SELECT 1 FROM cached_patient WHERE id = '11111111-1111-1111-1111-111111111111'
+    SELECT 1 FROM appointment WHERE id = '11111111-1111-1111-1111-111111111111'
 );
 
 
@@ -46,8 +46,8 @@ SELECT
     'Follow-up Consultation',
     0
 WHERE NOT EXISTS (
-    SELECT 1 FROM cached_patient WHERE id = '22222222-2222-2222-2222-222222222222'
+    SELECT 1 FROM appointment WHERE id = '22222222-2222-2222-2222-222222222222'
 );
 
 ALTER TABLE appointment DROP CONSTRAINT IF EXISTS appointment_unique_patient_start;
-ALTER TABLE appointment ADD CONSTRAINT appointment_unique_patient_start UNIQUE (patient_id);
+ALTER TABLE appointment ADD CONSTRAINT appointment_unique_patient_start UNIQUE (patient_id, start_time);
