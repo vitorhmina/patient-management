@@ -10,27 +10,30 @@ A backend for managing patients and their appointments, built as six Spring Boot
 
 ```mermaid
 flowchart LR
-    client([Client]) --> gateway[API gateway]
-    gateway -->|login, token check| auth[Auth service]
-    gateway --> patient[Patient service]
-    gateway --> appointment[Appointment service]
-    gateway --> billing[Billing service]
-    gateway --> analytics[Analytics service]
-    gateway -.->|rate limits| redis[(Redis)]
+    client([Client]) -->|REST| gateway["<b>API gateway</b><br/>Spring Cloud Gateway"]
+    gateway -->|login, token check| auth["<b>Auth service</b><br/>Spring Security, JWT"]
+    gateway -->|REST| patient["<b>Patient service</b><br/>Spring Boot, Resilience4j"]
+    gateway -->|REST| appointment["<b>Appointment service</b><br/>Spring Boot"]
+    gateway -->|REST| billing["<b>Billing service</b><br/>Spring Boot, gRPC"]
+    gateway -->|REST| analytics["<b>Analytics service</b><br/>Spring Boot"]
+    gateway -.->|rate limits| redis[("Redis")]
 
     patient -->|gRPC| billing
     patient -.->|cached pages| redis
-    patient -->|patient events| kafka{{Kafka}}
+    patient -->|Protobuf events| kafka{{"Apache Kafka"}}
     patient -->|billing request, if gRPC fails| kafka
     kafka --> appointment
-    kafka --> analytics
     kafka --> billing
+    kafka --> analytics
 
-    auth --- authdb[(PostgreSQL)]
-    patient --- patientdb[(PostgreSQL)]
-    appointment --- appointmentdb[(PostgreSQL)]
-    billing --- billingdb[(PostgreSQL)]
-    analytics --- analyticsdb[(PostgreSQL)]
+    auth --- authdb[("PostgreSQL")]
+    patient --- patientdb[("PostgreSQL")]
+    appointment --- appointmentdb[("PostgreSQL")]
+    billing --- billingdb[("PostgreSQL")]
+    analytics --- analyticsdb[("PostgreSQL")]
+
+    prometheus["Prometheus"] -.->|metrics| patient
+    grafana["Grafana"] -.->|charts| prometheus
 ```
 
 | Service | What it does | Port on your machine |
