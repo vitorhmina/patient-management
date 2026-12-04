@@ -38,7 +38,7 @@ flowchart LR
 | API gateway | Single entry point: routing, token check, rate limiting | 4004 |
 | Auth service | Login and JWT validation | through the gateway |
 | Patient service | Create, update, delete, list and search patients | 4000 |
-| Appointment service | Appointments by date range | through the gateway |
+| Appointment service | Book, change, cancel and list appointments | through the gateway |
 | Billing service | Opens a billing account for each new patient | 4001, gRPC on 9001 |
 | Analytics service | Counts new patients per day | 4002 |
 | Prometheus, Grafana | Metrics | 9090, 3000 |
@@ -102,6 +102,9 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 | GET | `/api/billing-accounts/{patientId}` | the patient's billing account |
 | GET | `/api/analytics/new-patients` | new patients per day; `from` and `to`, e.g. `2026-01-31` |
 | GET | `/api/appointments` | `from` and `to`, e.g. `2025-05-01T00:00:00` |
+| POST | `/api/appointments` | book: `patientId`, `startTime`, `endTime`, `reason` |
+| PUT | `/api/appointments/{id}` | change the time or reason |
+| DELETE | `/api/appointments/{id}` | cancel |
 
 The OpenAPI descriptions are at `/api-docs/auth`, `/api-docs/patients` and `/api-docs/appointments`.
 
@@ -116,7 +119,7 @@ cd patient-service
 mvn verify
 ```
 
-The end-to-end tests call the running system through the gateway. They cover login, patients, billing accounts, analytics, the API docs and the rate limit:
+The end-to-end tests call the running system through the gateway. They cover login, patients, appointments, billing accounts, analytics, the API docs and the rate limit:
 
 ```bash
 cd e2e-tests

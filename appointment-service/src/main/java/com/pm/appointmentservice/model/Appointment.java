@@ -43,4 +43,10 @@ public class Appointment {
     @Version
     @Column(nullable = false)
     private long version;
+
+    public void change(LocalDateTime startTime, LocalDateTime endTime, String reason) {
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.reason = reason;
+    }
 }
