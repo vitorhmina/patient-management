@@ -12,9 +12,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.TimeUnit;
+
 @Slf4j
 @Service
 public class BillingServiceGrpcClient {
+
+    private static final int TIMEOUT_SECONDS = 3;
     private final BillingServiceGrpc.BillingServiceBlockingStub billingServiceBlockingStub;
     private final KafkaProducer kafkaProducer;
 
@@ -40,7 +44,9 @@ public class BillingServiceGrpcClient {
                 .setEmail(email)
                 .build();
 
-        BillingResponse response = billingServiceBlockingStub.createBillingAccount(request);
+        BillingResponse response = billingServiceBlockingStub
+                .withDeadlineAfter(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .createBillingAccount(request);
         log.info("Received response from billing service via GRPC: {}", response);
         return response;
     }
