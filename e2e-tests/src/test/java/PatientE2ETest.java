@@ -29,6 +29,15 @@ public class PatientE2ETest {
     }
 
     @Test
+    public void shouldOnlyLetAdminsDeletePatients() {
+        String path = "/api/patients/" + Gateway.createPatient(Gateway.token());
+        String receptionist = Gateway.login("receptionist@test.com", "password123").path("token");
+
+        Gateway.get(path, receptionist).then().statusCode(200);
+        Gateway.send(() -> Gateway.withToken(receptionist).delete(Gateway.URL + path)).then().statusCode(403);
+    }
+
+    @Test
     public void shouldReturn429AfterLimitExceeded() {
         String token = Gateway.token();
         int tooManyRequests = 0;

@@ -43,7 +43,7 @@ public class AuthController {
         }
 
         return authService.validateToken(authHeader.substring(7))
-                ? ResponseEntity.ok().build()
-                : ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+                .map(role -> ResponseEntity.ok().header("X-User-Role", role).<Void>build())
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
     }
 }

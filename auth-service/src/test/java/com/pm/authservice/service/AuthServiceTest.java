@@ -34,10 +34,10 @@ class AuthServiceTest {
     }
 
     @Test
-    void correctPasswordReturnsValidToken() {
+    void correctPasswordReturnsTokenWithTheUsersRole() {
         Optional<String> token = authService.authenticate(login("user@test.com", "password123"));
 
-        assertThat(token).hasValueSatisfying(t -> assertThat(authService.validateToken(t)).isTrue());
+        assertThat(token).hasValueSatisfying(t -> assertThat(authService.validateToken(t)).contains("ADMIN"));
     }
 
     @Test
@@ -50,8 +50,8 @@ class AuthServiceTest {
     void rejectsTokensSignedWithAnotherKey() {
         String forged = jwtUtil("another key, also 32 bytes long!").generateToken("user@test.com", "ADMIN");
 
-        assertThat(authService.validateToken(forged)).isFalse();
-        assertThat(authService.validateToken("not-a-token")).isFalse();
+        assertThat(authService.validateToken(forged)).isEmpty();
+        assertThat(authService.validateToken("not-a-token")).isEmpty();
     }
 
     private static JwtUtil jwtUtil(String key) {

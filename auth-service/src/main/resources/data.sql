@@ -16,3 +16,11 @@ SELECT '223e4567-e89b-12d3-a456-426614174006', 'testuser@test.com',
     WHERE id = '223e4567-e89b-12d3-a456-426614174006'
        OR email = 'testuser@test.com'
 );
+
+-- A user without admin rights, with the same password
+INSERT INTO "users" (id, email, password, role)
+SELECT '223e4567-e89b-12d3-a456-426614174007', 'receptionist@test.com',
+       '$2b$12$7hoRZfJrRKD2nIm2vHLs7OBETy.LWenXXMLKf99W8M4PUwO6KB7fu', 'USER'
+WHERE NOT EXISTS (
+    SELECT 1 FROM "users" WHERE email = 'receptionist@test.com'
+);
