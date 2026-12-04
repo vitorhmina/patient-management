@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.verify;
 
 /** Runs the service with a real database and a billing service that accepts connections but never answers. */
 @Testcontainers
+@DirtiesContext // stops the service before its containers
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=update",
         "spring.sql.init.mode=always",
