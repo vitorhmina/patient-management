@@ -15,7 +15,7 @@ public class TracingE2ETest {
         for (int attempt = 0; traces.isEmpty() && attempt < 60; attempt++) {
             Gateway.pause();
             traces = given()
-                    .queryParam("q", "{resource.service.name=\"api-gateway\"} && {resource.service.name=\"appointment-service\"}")
+                    .queryParam("q", "{resource.service.name=\"api-gateway\"} && {resource.service.name=\"appointment-service\" && kind=consumer}")
                     .get("http://localhost:3200/api/search")
                     .then().statusCode(200)
                     .extract().path("traces");
