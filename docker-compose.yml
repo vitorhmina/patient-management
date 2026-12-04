@@ -107,8 +107,10 @@ services:
     ports:
       - '4002:4002'
     depends_on:
-      - analytics-service-db
-      - kafka
+      analytics-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://analytics-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -124,6 +126,10 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    healthcheck:
+      test: pg_isready -h localhost -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 2s
+      retries: 30
     ports:
       - '${ANALYTICS_DB_PORT}:5432'
     networks:
