@@ -2,7 +2,9 @@ package com.pm.patientservice;
 
 import com.pm.patientservice.dto.PatientRequestDTO;
 import com.pm.patientservice.dto.PatientResponseDTO;
+import com.pm.patientservice.exception.EmailAlreadyExistsException;
 import com.pm.patientservice.kafka.KafkaProducer;
+import com.pm.patientservice.model.Patient;
 import com.pm.patientservice.repository.PatientRepository;
 import com.pm.patientservice.service.PatientService;
 import org.junit.jupiter.api.Test;
@@ -21,9 +23,11 @@ import java.io.UncheckedIOException;
 import java.net.ServerSocket;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 
 /** Runs the service with a real database and a billing service that accepts connections but never answers. */
@@ -62,6 +66,22 @@ class PatientServiceApplicationTests {
         assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(10));
         assertThat(patientRepository.existsById(UUID.fromString(created.getId()))).isTrue();
         verify(kafkaProducer).sendBillingAccountEvent(created.getId(), "Zoe Zimmer", "zoe@example.com");
+    }
+
+    @Test
+    void sameEmailInAnotherCaseIsADuplicate() {
+        Patient saved = patientRepository.save(Patient.builder()
+                .name("Max Miller")
+                .email("Max@Example.com")
+                .address("1 Main Street")
+                .dateOfBirth(LocalDate.of(1995, 9, 9))
+                .registeredDate(LocalDate.of(2026, 1, 10))
+                .build());
+
+        assertThat(saved.getEmail()).isEqualTo("max@example.com");
+        assertThatThrownBy(() -> patientService.createPatient(new PatientRequestDTO(
+                "Max Miller", "MAX@example.com", "1 Main Street", "1995-09-09", "2026-01-10")))
+                .isInstanceOf(EmailAlreadyExistsException.class);
     }
 
     private static ServerSocket openSocket() {

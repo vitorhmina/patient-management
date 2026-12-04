@@ -13,8 +13,6 @@ import java.util.UUID;
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
-@Builder
 public class Patient {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -38,6 +36,16 @@ public class Patient {
 
     @NotNull
     private LocalDate registeredDate;
+
+    @Builder
+    private Patient(UUID id, String name, String email, String address, LocalDate dateOfBirth, LocalDate registeredDate) {
+        this.id = id;
+        setName(name);
+        setEmail(email);
+        setAddress(address);
+        setDateOfBirth(dateOfBirth);
+        this.registeredDate = registeredDate;
+    }
 
     public void setName(String name) {
         if (name == null || name.trim().length() < 2) {
