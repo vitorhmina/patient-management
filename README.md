@@ -88,7 +88,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" local
 
 ### Endpoints
 
-All of them go through the gateway at `localhost:4004`. Everything under `/api` needs the token.
+All of them go through the gateway at `localhost:4004`. Everything under `/api` needs the token. `testuser@test.com` is an admin, and `receptionist@test.com` is a normal user with the same password.
 
 | Method | Path | |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 | GET | `/api/patients/{id}` | one patient |
 | POST | `/api/patients` | create |
 | PUT | `/api/patients/{id}` | update |
-| DELETE | `/api/patients/{id}` | delete |
+| DELETE | `/api/patients/{id}` | delete (admins only) |
 | GET | `/api/billing-accounts/{patientId}` | the patient's billing account |
 | GET | `/api/analytics/new-patients` | new patients per day; `from` and `to`, e.g. `2026-01-31` |
 | GET | `/api/appointments` | `from` and `to`, e.g. `2025-05-01T00:00:00` |
