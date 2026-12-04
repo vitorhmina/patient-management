@@ -1,52 +1,136 @@
-# Patient Management Microservices System
+# Patient Management
 
-Distributed system for managing patients, appointments, billing, and related workflows. Built with Spring Boot and designed around event-driven communication.
+A backend for managing patients and their appointments, built as six Spring Boot microservices. They talk to each other over REST, gRPC and Kafka, behind one API gateway that handles login checks and rate limiting.
 
----
+**Stack:** Java 21, Spring Boot 4, Spring Cloud Gateway, Kafka, gRPC, PostgreSQL, Redis, Resilience4j, Prometheus, Grafana, Docker Compose
 
-## Overview
+## Architecture
 
-The system is split into independent services communicating through Kafka and gRPC. Each service owns its own data and handles a specific domain responsibility.
+```mermaid
+flowchart LR
+    client([Client]) --> gateway[API gateway]
+    gateway -->|login, token check| auth[Auth service]
+    gateway --> patient[Patient service]
+    gateway --> appointment[Appointment service]
+    gateway -.->|rate limits| redis[(Redis)]
 
-The goal is to reduce coupling between services while keeping read operations fast and resilient.
+    patient -->|gRPC| billing[Billing service]
+    patient -.->|cached pages| redis
+    patient -->|patient events| kafka{{Kafka}}
+    patient -->|billing request, if gRPC fails| kafka
+    kafka --> appointment
+    kafka --> analytics[Analytics service]
+    kafka --> billing
 
----
+    auth --- authdb[(PostgreSQL)]
+    patient --- patientdb[(PostgreSQL)]
+    appointment --- appointmentdb[(PostgreSQL)]
+```
 
-## Key Design Decisions
+| Service | What it does | Port on your machine |
+| --- | --- | --- |
+| API gateway | Single entry point: routing, token check, rate limiting | 4004 |
+| Auth service | Login and JWT validation | through the gateway |
+| Patient service | Create, update, delete, list and search patients | 4000 |
+| Appointment service | Appointments by date range | through the gateway |
+| Billing service | Opens a billing account for each new patient | 4001, gRPC on 9001 |
+| Analytics service | Consumes patient events | none |
+| Prometheus, Grafana | Metrics | 9090, 3000 |
 
+Port 4000 is open for debugging and skips the gateway, so it has no login check.
 
--  Microservices architecture
--  Event-driven communication (Kafka)
--  CQRS-style read optimization (Appointment Service cache)
--  gRPC communication (Billing Service)
--  Redis caching layer
--  API Gateway with rate limiting
--  Authentication & Authorization
--  Pagination, sorting, search APIs
--  Centralized observability (Prometheus + Grafana)
--  Dockerized deployment
+## Run it
 
+You need Docker.
 
----
+```bash
+git clone https://github.com/vitorhmina/patient-management.git
+cd patient-management
+cp .env.example .env
+echo "JWT_SECRET=$(openssl rand -base64 32)" >> .env
+docker compose up --build
+```
 
-## Event Flow Example
+The first build downloads every dependency and can take 15 minutes. The services are ready when each one has logged `Started ...Application`.
 
-Patient created:
+### Try it
 
-- Patient Service writes to DB
-- Emits Kafka event
-- Appointment Service updates its local cache
-- Billing Service triggers billing account creation
-- Analytics Service records event
+Log in with the sample user and keep the token:
 
----
+```bash
+TOKEN=$(curl -s localhost:4004/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"testuser@test.com","password":"password123"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
+```
 
-## Tech Stack
+List patients, two per page, with names from Z to A:
 
-- Java 21 + Spring Boot
-- Kafka
-- gRPC
-- Redis
-- PostgreSQL
-- Docker
-- Prometheus / Grafana
+```bash
+curl -H "Authorization: Bearer $TOKEN" "localhost:4004/api/patients?page=1&size=2&sort=desc&sortField=name"
+```
+
+```json
+{"patients":[{"id":"223e4567-...","name":"Sophia Clark", ...}, ...],"page":1,"size":2,"totalPages":8,"totalElements":15}
+```
+
+Create a patient:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" localhost:4004/api/patients \
+  -d '{"name":"Zoe Zimmer","email":"zoe@example.com","address":"1 Main St","dateOfBirth":"1995-09-09","registeredDate":"2026-01-10"}'
+```
+
+### Endpoints
+
+All of them go through the gateway at `localhost:4004`. Everything under `/api` needs the token.
+
+| Method | Path | |
+| --- | --- | --- |
+| POST | `/auth/login` | returns a token, valid for 10 hours |
+| GET | `/auth/validate` | checks a token |
+| GET | `/api/patients` | `page`, `size`, `sort` (`asc` or `desc`), `sortField`, `search` (by name) |
+| POST | `/api/patients` | create |
+| PUT | `/api/patients/{id}` | update |
+| DELETE | `/api/patients/{id}` | delete |
+| GET | `/api/appointments` | `from` and `to`, e.g. `2025-05-01T00:00:00` |
+
+`api-requests/` and `grpc-requests/` have ready-made requests for IntelliJ's HTTP client.
+
+### Tests
+
+The integration tests call the running system through the gateway. They cover login, listing patients and the rate limit:
+
+```bash
+cd integration-tests
+mvn test
+```
+
+## What happens when a patient is created
+
+1. The gateway checks the rate limit, then asks the auth service whether the token is valid.
+2. The patient service checks that the email is new and saves the patient.
+3. It calls the billing service over gRPC to open a billing account. If that fails, it puts the request on Kafka instead, and the patient is still created.
+4. It publishes a `patient.created` event on Kafka for the other services.
+
+## Design decisions
+
+- **gRPC for billing, Kafka for everything else.** Opening a billing account is a request that needs an answer. The other services only need to know that a patient changed, so they get an event and the patient service doesn't wait for them.
+- **A circuit breaker around billing.** When billing keeps failing, Resilience4j stops calling it for 10 seconds and requests go straight to the Kafka fallback.
+- **The appointment service keeps its own copy of patient names.** It can show appointments without calling the patient service, so it works even when that service is down. The cost is that names can be briefly out of date.
+- **A database per service.** No service reads another one's tables, so each can change its own schema.
+- **Login checks and rate limits in the gateway.** They're written once instead of in every service. Each IP address gets 5 requests per second, counted in Redis so the limit holds with several gateways.
+- **Patient pages cached in Redis for 10 minutes.** Searches aren't cached, because they rarely repeat.
+- **Protobuf for events as well as gRPC.** Events have a defined schema and stay small.
+
+## Monitoring
+
+Prometheus collects the patient service's metrics, including a counter of cache misses (`custom_redis_cache_miss_total`). To chart them, open Grafana at `localhost:3000` (user and password `admin`) and add a Prometheus data source with the URL `http://prometheus:9090`.
+
+## Known issues
+
+- The billing and appointment services don't receive Kafka events yet. Appointments keep a patient's old name after a rename, and billing requests sent to the fallback wait on Kafka.
+- The analytics service listens to the topic `patient`, but events go to `patient.created` and `patient.updated`.
+- A new or changed patient can take up to 10 minutes to show in the patient list, because the cache isn't cleared on changes.
+- The OpenAPI pages for patients and appointments (`/api-docs/patients`, `/api-docs/appointments`) return an error. The one for auth works.
+- While billing is down, creating a patient can take 30 seconds, because the gRPC call has no time limit.
+- Billing and analytics are placeholders: billing always returns the same account number, and analytics only logs events.
