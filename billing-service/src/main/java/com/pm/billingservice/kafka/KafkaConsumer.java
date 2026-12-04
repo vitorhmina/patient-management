@@ -2,13 +2,22 @@ package com.pm.billingservice.kafka;
 
 import billing.events.BillingAccountEvent;
 import com.google.protobuf.InvalidProtocolBufferException;
+import com.pm.billingservice.service.BillingAccountService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.UUID;
+
 @Slf4j
 @Service
 public class KafkaConsumer {
+
+    private final BillingAccountService billingAccountService;
+
+    public KafkaConsumer(BillingAccountService billingAccountService) {
+        this.billingAccountService = billingAccountService;
+    }
 
     @KafkaListener(topics = "billing-account", groupId = "billing-service")
     public void consumeEvent(byte[] event) {
@@ -20,7 +29,7 @@ public class KafkaConsumer {
                     billingAccountEvent.getName(),
                     billingAccountEvent.getEmail());
 
-            //check if the patients billing account doesn't exist, if not create it
+            billingAccountService.openAccount(UUID.fromString(billingAccountEvent.getPatientId()));
         } catch (InvalidProtocolBufferException e) {
             log.error("Error deserializing BillingAccountEvent {}" ,e.getMessage());
         }
