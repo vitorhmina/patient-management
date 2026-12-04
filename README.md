@@ -130,7 +130,7 @@ GitHub Actions runs all of them on every pull request and every push to `main`.
 - **The appointment service keeps its own copy of patient names.** It can show appointments without calling the patient service, so it works even when that service is down. The cost is that names can be briefly out of date.
 - **A database per service.** No service reads another one's tables, so each can change its own schema.
 - **Login checks and rate limits in the gateway.** They're written once instead of in every service. Each IP address gets 5 requests per second, counted in Redis so the limit holds with several gateways.
-- **Patient pages cached in Redis for 10 minutes.** Searches aren't cached, because they rarely repeat.
+- **Patient pages cached in Redis for 10 minutes.** Any change to a patient clears them. Searches aren't cached, because they rarely repeat.
 - **Protobuf for events as well as gRPC.** Events have a defined schema and stay small.
 
 ## Monitoring
@@ -139,7 +139,6 @@ Prometheus collects the patient service's metrics, including a counter of cache 
 
 ## Known issues
 
-- A new or changed patient can take up to 10 minutes to show in the patient list, because the cache isn't cleared on changes.
 - The OpenAPI pages for patients and appointments (`/api-docs/patients`, `/api-docs/appointments`) return an error. The one for auth works.
 - While billing is down, creating a patient can take 30 seconds, because the gRPC call has no time limit.
 - Billing and analytics are placeholders: billing always returns the same account number, and analytics only logs events.
