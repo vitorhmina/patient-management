@@ -1,1 +1,8 @@
 .env
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Build output
+target/
