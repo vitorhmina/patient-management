@@ -10,7 +10,7 @@ import patient.events.PatientEvent;
 @Service
 public class KafkaConsumer {
 
-    @KafkaListener(topics = "patient", groupId = "analytics-service")
+    @KafkaListener(topics = {"patient.created", "patient.updated"}, groupId = "analytics-service")
     public void consumeEvent(byte[] event) {
         try {
             PatientEvent patientEvent = PatientEvent.parseFrom(event);
