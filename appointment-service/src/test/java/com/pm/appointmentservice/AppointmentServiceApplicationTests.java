@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
@@ -40,6 +41,8 @@ class AppointmentServiceApplicationTests {
     private AppointmentRepository appointmentRepository;
     @Autowired
     private CachedPatientRepository cachedPatientRepository;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void startsWithSampleAppointments() {
@@ -54,6 +57,23 @@ class AppointmentServiceApplicationTests {
         awaitName(id, "Zoe Zimmer");
 
         send("patient.updated", event(id, "Zoe Renamed"));
+        awaitName(id, "Zoe Renamed");
+    }
+
+    @Test
+    void keepsEventsThatArriveWhileTheDatabaseIsFailing() throws Exception {
+        UUID id = UUID.randomUUID();
+        send("patient.created", event(id, "Zoe Zimmer"));
+        awaitName(id, "Zoe Zimmer");
+
+        jdbcTemplate.execute("alter table cached_patient rename to unavailable");
+        try {
+            send("patient.updated", event(id, "Zoe Renamed"));
+            Thread.sleep(3_000);
+        } finally {
+            jdbcTemplate.execute("alter table unavailable rename to cached_patient");
+        }
+
         awaitName(id, "Zoe Renamed");
     }
 
