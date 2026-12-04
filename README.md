@@ -131,9 +131,9 @@ GitHub Actions runs all of them on every pull request and every push to `main`.
 ## What happens when a patient is created
 
 1. The gateway checks the rate limit, then asks the auth service whether the token is valid.
-2. The patient service checks that the email is new and saves the patient.
+2. The patient service checks that the email is new, then saves the patient together with a `patient.created` event.
 3. It calls the billing service over gRPC to open a billing account. If that fails, it puts the request on Kafka instead, and the patient is still created.
-4. It publishes a `patient.created` event on Kafka for the other services.
+4. A background job sends the event to Kafka for the other services.
 
 When a patient is deleted, a `patient.deleted` event closes their billing account and removes their appointments.
 
@@ -143,6 +143,7 @@ When a patient is deleted, a `patient.deleted` event closes their billing accoun
 - **A time limit and a circuit breaker around billing.** Each call gets 3 seconds. When billing keeps failing, Resilience4j stops calling it for 10 seconds and requests go straight to the Kafka fallback.
 - **One billing account per patient, even if the request arrives twice.** That happens when billing answers too late and the request is also queued on Kafka. A unique constraint in the database makes the second request return the existing account.
 - **The appointment service keeps its own copy of patient names.** It can show appointments without calling the patient service, so it works even when that service is down. The cost is that names can be briefly out of date.
+- **An outbox for events.** Events are saved in the same database transaction as the change they describe, and sent to Kafka afterwards. If Kafka is down, they wait instead of getting lost.
 - **A database per service.** No service reads another one's tables, so each can change its own schema.
 - **Login checks and rate limits in the gateway.** They're written once instead of in every service. Each IP address gets 5 requests per second, counted in Redis so the limit holds with several gateways.
 - **Patient pages cached in Redis for 10 minutes.** Any change to a patient clears them. Searches aren't cached, because they rarely repeat.

@@ -3,7 +3,7 @@ package com.pm.patientservice;
 import com.pm.patientservice.dto.PatientRequestDTO;
 import com.pm.patientservice.dto.PatientResponseDTO;
 import com.pm.patientservice.exception.EmailAlreadyExistsException;
-import com.pm.patientservice.kafka.KafkaProducer;
+import com.pm.patientservice.outbox.EventOutbox;
 import com.pm.patientservice.model.Patient;
 import com.pm.patientservice.repository.PatientRepository;
 import com.pm.patientservice.service.PatientService;
@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.verify;
 
 /** Runs the service with a real database and a billing service that accepts connections but never answers. */
 @Testcontainers
+@DirtiesContext // stops the service before its containers
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=update",
         "spring.sql.init.mode=always",
@@ -55,7 +57,7 @@ class PatientServiceApplicationTests {
     @Autowired
     private PatientRepository patientRepository;
     @MockitoBean
-    private KafkaProducer kafkaProducer;
+    private EventOutbox eventOutbox;
 
     @Test
     void patientIsCreatedAndBillingIsQueuedWhenBillingDoesNotAnswer() {
@@ -65,7 +67,7 @@ class PatientServiceApplicationTests {
 
         assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(10));
         assertThat(patientRepository.existsById(UUID.fromString(created.getId()))).isTrue();
-        verify(kafkaProducer).sendBillingAccountEvent(created.getId(), "Zoe Zimmer", "zoe@example.com");
+        verify(eventOutbox).addBillingRequest(created.getId(), "Zoe Zimmer", "zoe@example.com");
     }
 
     @Test

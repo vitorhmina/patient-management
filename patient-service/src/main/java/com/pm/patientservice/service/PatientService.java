@@ -6,7 +6,7 @@ import com.pm.patientservice.dto.PatientResponseDTO;
 import com.pm.patientservice.exception.EmailAlreadyExistsException;
 import com.pm.patientservice.exception.PatientNotFoundException;
 import com.pm.patientservice.grpc.BillingServiceGrpcClient;
-import com.pm.patientservice.kafka.KafkaProducer;
+import com.pm.patientservice.outbox.EventOutbox;
 import com.pm.patientservice.mapper.PatientMapper;
 import com.pm.patientservice.model.Patient;
 import com.pm.patientservice.repository.PatientRepository;
@@ -18,6 +18,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -28,12 +29,15 @@ import java.util.UUID;
 public class PatientService {
     private final PatientRepository patientRepository;
     private final BillingServiceGrpcClient billingServiceGrpcClient;
-    private final KafkaProducer kafkaProducer;
+    private final EventOutbox eventOutbox;
+    /** Saves a change and its event together. The cache is cleared afterwards, once the change is visible. */
+    private final TransactionTemplate transaction;
 
-    public PatientService(PatientRepository patientRepository, BillingServiceGrpcClient billingServiceGrpcClient, KafkaProducer kafkaProducer) {
+    public PatientService(PatientRepository patientRepository, BillingServiceGrpcClient billingServiceGrpcClient, EventOutbox eventOutbox, TransactionTemplate transaction) {
         this.patientRepository = patientRepository;
         this.billingServiceGrpcClient = billingServiceGrpcClient;
-        this.kafkaProducer = kafkaProducer;
+        this.eventOutbox = eventOutbox;
+        this.transaction = transaction;
     }
 
     @Cacheable(
@@ -82,7 +86,11 @@ public class PatientService {
             throw new EmailAlreadyExistsException("A patient with this email already exists" + patientRequestDTO.getEmail());
         }
 
-        Patient newPatient = patientRepository.save(PatientMapper.toModel(patientRequestDTO));
+        Patient newPatient = transaction.execute(status -> {
+            Patient saved = patientRepository.save(PatientMapper.toModel(patientRequestDTO));
+            eventOutbox.addPatientCreated(saved);
+            return saved;
+        });
 
         log.info("Calling Billing Service for patientId={}", newPatient.getId());
 
@@ -92,14 +100,6 @@ public class PatientService {
                 newPatient.getEmail()
         );
 
-        log.info("Billing account created successfully for patientId={}", newPatient.getId());
-
-        try {
-            kafkaProducer.sendPatientCreatedEvent(newPatient);
-            log.info("Kafka event sent successfully for patientId={}", newPatient.getId());
-        } catch (Exception e) {
-            log.error("Failed to send Kafka event for patientId={}", newPatient.getId());
-        }
         return PatientMapper.toDTO(newPatient);
     }
 
@@ -117,17 +117,22 @@ public class PatientService {
         patient.setEmail(patientRequestDTO.getEmail());
         patient.setDateOfBirth(LocalDate.parse(patientRequestDTO.getDateOfBirth()));
 
-        Patient updatedPatient = patientRepository.save(patient);
-
-        kafkaProducer.sendPatientUpdatedEvent(updatedPatient);
+        Patient updatedPatient = transaction.execute(status -> {
+            Patient saved = patientRepository.save(patient);
+            eventOutbox.addPatientUpdated(saved);
+            return saved;
+        });
 
         return PatientMapper.toDTO(updatedPatient);
     }
 
     @CacheEvict(value = "patients", allEntries = true)
     public void deletePatient(UUID id) {
-        patientRepository.delete(findPatient(id));
-        kafkaProducer.sendPatientDeletedEvent(id);
+        Patient patient = findPatient(id);
+        transaction.executeWithoutResult(status -> {
+            patientRepository.delete(patient);
+            eventOutbox.addPatientDeleted(id);
+        });
     }
 
     private Patient findPatient(UUID id) {

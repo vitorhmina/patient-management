@@ -3,12 +3,13 @@ package com.pm.patientservice.cache;
 import com.pm.patientservice.dto.PatientRequestDTO;
 import com.pm.patientservice.dto.PatientResponseDTO;
 import com.pm.patientservice.grpc.BillingServiceGrpcClient;
-import com.pm.patientservice.kafka.KafkaProducer;
+import com.pm.patientservice.outbox.EventOutbox;
 import com.pm.patientservice.service.PatientService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -21,6 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Testcontainers
+@DirtiesContext // stops the service before its containers
 @SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=update", "grpc.server.port=-1"})
 class PatientCacheTest {
 
@@ -36,7 +38,7 @@ class PatientCacheTest {
     @MockitoBean
     private BillingServiceGrpcClient billingServiceGrpcClient;
     @MockitoBean
-    private KafkaProducer kafkaProducer;
+    private EventOutbox eventOutbox;
 
     @Test
     void patientListShowsEveryChangeStraightAway() {
