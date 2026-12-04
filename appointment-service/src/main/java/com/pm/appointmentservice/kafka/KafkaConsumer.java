@@ -37,8 +37,6 @@ public class KafkaConsumer {
             cachedPatientRepository.save(cachedPatient);
         }catch (InvalidProtocolBufferException e) {
             log.error("Error deserializing Patient Event: {}", e.getMessage());
-        } catch (Exception e) {
-            log.error("Error consuming Patient Event: {}", e.getMessage());
         }
     }
 }
