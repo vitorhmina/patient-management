@@ -3,7 +3,7 @@ package com.pm.patientservice.cache;
 import com.pm.patientservice.dto.PatientRequestDTO;
 import com.pm.patientservice.dto.PatientResponseDTO;
 import com.pm.patientservice.grpc.BillingServiceGrpcClient;
-import com.pm.patientservice.kafka.KafkaProducer;
+import com.pm.patientservice.outbox.EventOutbox;
 import com.pm.patientservice.service.PatientService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +36,7 @@ class PatientCacheTest {
     @MockitoBean
     private BillingServiceGrpcClient billingServiceGrpcClient;
     @MockitoBean
-    private KafkaProducer kafkaProducer;
+    private EventOutbox eventOutbox;
 
     @Test
     void patientListShowsEveryChangeStraightAway() {

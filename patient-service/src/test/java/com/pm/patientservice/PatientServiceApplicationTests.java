@@ -3,7 +3,7 @@ package com.pm.patientservice;
 import com.pm.patientservice.dto.PatientRequestDTO;
 import com.pm.patientservice.dto.PatientResponseDTO;
 import com.pm.patientservice.exception.EmailAlreadyExistsException;
-import com.pm.patientservice.kafka.KafkaProducer;
+import com.pm.patientservice.outbox.EventOutbox;
 import com.pm.patientservice.model.Patient;
 import com.pm.patientservice.repository.PatientRepository;
 import com.pm.patientservice.service.PatientService;
@@ -55,7 +55,7 @@ class PatientServiceApplicationTests {
     @Autowired
     private PatientRepository patientRepository;
     @MockitoBean
-    private KafkaProducer kafkaProducer;
+    private EventOutbox eventOutbox;
 
     @Test
     void patientIsCreatedAndBillingIsQueuedWhenBillingDoesNotAnswer() {
@@ -65,7 +65,7 @@ class PatientServiceApplicationTests {
 
         assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(10));
         assertThat(patientRepository.existsById(UUID.fromString(created.getId()))).isTrue();
-        verify(kafkaProducer).sendBillingAccountEvent(created.getId(), "Zoe Zimmer", "zoe@example.com");
+        verify(eventOutbox).addBillingRequest(created.getId(), "Zoe Zimmer", "zoe@example.com");
     }
 
     @Test
