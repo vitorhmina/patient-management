@@ -81,6 +81,15 @@ class BillingServiceApplicationTests {
     }
 
     @Test
+    void opensAccountsForNewPatientsWithoutABillingRequest() throws Exception {
+        UUID patientId = UUID.randomUUID();
+
+        send("patient.created", PatientEvent.newBuilder().setPatientId(patientId.toString()).build().toByteArray());
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> accountService.findAccount(patientId).isPresent());
+    }
+
+    @Test
     void closesTheAccountWhenThePatientIsDeleted() throws Exception {
         UUID patientId = UUID.randomUUID();
         String account = openOverGrpc(patientId);

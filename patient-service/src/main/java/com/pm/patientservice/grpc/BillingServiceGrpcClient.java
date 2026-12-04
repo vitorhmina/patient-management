@@ -3,7 +3,7 @@ package com.pm.patientservice.grpc;
 import billing.BillingRequest;
 import billing.BillingResponse;
 import billing.BillingServiceGrpc;
-import com.pm.patientservice.kafka.KafkaProducer;
+import com.pm.patientservice.outbox.EventOutbox;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import io.grpc.ManagedChannel;
@@ -20,19 +20,19 @@ public class BillingServiceGrpcClient {
 
     private static final int TIMEOUT_SECONDS = 3;
     private final BillingServiceGrpc.BillingServiceBlockingStub billingServiceBlockingStub;
-    private final KafkaProducer kafkaProducer;
+    private final EventOutbox eventOutbox;
 
     public BillingServiceGrpcClient(
             @Value("${billing.service.address:localhost}") String serverAddress,
             @Value("${billing.service.grpc.port:9001}") int serverPort,
-            KafkaProducer kafkaProducer
+            EventOutbox eventOutbox
     ) {
         log.info("Connecting to Billing Service GRPC service at {}:{}", serverAddress, serverPort);
 
         ManagedChannel channel = ManagedChannelBuilder.forAddress(serverAddress, serverPort).usePlaintext().build();
 
         billingServiceBlockingStub = BillingServiceGrpc.newBlockingStub(channel);
-        this.kafkaProducer=kafkaProducer;
+        this.eventOutbox=eventOutbox;
     }
 
     @CircuitBreaker(name = "billingService", fallbackMethod = "billingFallback")
@@ -55,7 +55,7 @@ public class BillingServiceGrpcClient {
 
         log.warn("[CIRCUIT BREAKER]: Billing Service is unavailable. Triggered fallback: {}", t.getMessage());
 
-        kafkaProducer.sendBillingAccountEvent(patientId, name, email);
+        eventOutbox.addBillingRequest(patientId, name, email);
 
         return BillingResponse.newBuilder()
                 .setAccountId("")
