@@ -14,9 +14,10 @@ flowchart LR
     gateway -->|login, token check| auth[Auth service]
     gateway --> patient[Patient service]
     gateway --> appointment[Appointment service]
+    gateway --> billing[Billing service]
     gateway -.->|rate limits| redis[(Redis)]
 
-    patient -->|gRPC| billing[Billing service]
+    patient -->|gRPC| billing
     patient -.->|cached pages| redis
     patient -->|patient events| kafka{{Kafka}}
     patient -->|billing request, if gRPC fails| kafka
@@ -27,6 +28,7 @@ flowchart LR
     auth --- authdb[(PostgreSQL)]
     patient --- patientdb[(PostgreSQL)]
     appointment --- appointmentdb[(PostgreSQL)]
+    billing --- billingdb[(PostgreSQL)]
 ```
 
 | Service | What it does | Port on your machine |
@@ -39,7 +41,7 @@ flowchart LR
 | Analytics service | Consumes patient events | none |
 | Prometheus, Grafana | Metrics | 9090, 3000 |
 
-Port 4000 is open for debugging and skips the gateway, so it has no login check.
+Ports 4000, 4001 and 9001 are open for debugging and skip the gateway, so they have no login check.
 
 ## Run it
 
@@ -94,6 +96,7 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 | POST | `/api/patients` | create |
 | PUT | `/api/patients/{id}` | update |
 | DELETE | `/api/patients/{id}` | delete |
+| GET | `/api/billing-accounts/{patientId}` | the patient's billing account |
 | GET | `/api/appointments` | `from` and `to`, e.g. `2025-05-01T00:00:00` |
 
 `api-requests/` and `grpc-requests/` have ready-made requests for IntelliJ's HTTP client.
@@ -107,7 +110,7 @@ cd patient-service
 mvn verify
 ```
 
-The integration tests call the running system through the gateway. They cover login, listing patients and the rate limit:
+The integration tests call the running system through the gateway. They cover login, listing patients, opening a billing account and the rate limit:
 
 ```bash
 cd integration-tests
@@ -127,6 +130,7 @@ GitHub Actions runs all of them on every pull request and every push to `main`.
 
 - **gRPC for billing, Kafka for everything else.** Opening a billing account is a request that needs an answer. The other services only need to know that a patient changed, so they get an event and the patient service doesn't wait for them.
 - **A time limit and a circuit breaker around billing.** Each call gets 3 seconds. When billing keeps failing, Resilience4j stops calling it for 10 seconds and requests go straight to the Kafka fallback.
+- **One billing account per patient, even if the request arrives twice.** That happens when billing answers too late and the request is also queued on Kafka. A unique constraint in the database makes the second request return the existing account.
 - **The appointment service keeps its own copy of patient names.** It can show appointments without calling the patient service, so it works even when that service is down. The cost is that names can be briefly out of date.
 - **A database per service.** No service reads another one's tables, so each can change its own schema.
 - **Login checks and rate limits in the gateway.** They're written once instead of in every service. Each IP address gets 5 requests per second, counted in Redis so the limit holds with several gateways.
@@ -140,4 +144,4 @@ Prometheus collects the patient service's metrics, including a counter of cache 
 ## Known issues
 
 - The OpenAPI pages for patients and appointments (`/api-docs/patients`, `/api-docs/appointments`) return an error. The one for auth works.
-- Billing and analytics are placeholders: billing always returns the same account number, and analytics only logs events.
+- The analytics service is a placeholder: it only logs events.
