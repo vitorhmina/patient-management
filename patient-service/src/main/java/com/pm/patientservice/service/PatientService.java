@@ -127,6 +127,7 @@ public class PatientService {
     @CacheEvict(value = "patients", allEntries = true)
     public void deletePatient(UUID id) {
         patientRepository.delete(findPatient(id));
+        kafkaProducer.sendPatientDeletedEvent(id);
     }
 
     private Patient findPatient(UUID id) {

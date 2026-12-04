@@ -29,7 +29,7 @@ public class BillingGrpcService extends BillingServiceImplBase{
 
         BillingResponse billingResponse = BillingResponse.newBuilder()
                 .setAccountId(account.getId().toString())
-                .setStatus("ACTIVE")
+                .setStatus(account.getClosedAt() == null ? "ACTIVE" : "CLOSED")
                 .build();
 
         responseStreamObserver.onNext(billingResponse);

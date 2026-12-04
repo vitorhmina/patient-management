@@ -9,7 +9,9 @@ import com.pm.appointmentservice.model.CachedPatient;
 import com.pm.appointmentservice.repository.AppointmentRepository;
 import com.pm.appointmentservice.repository.CachedPatientRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -32,7 +34,7 @@ public class AppointmentService {
     }
 
     public AppointmentResponseDTO createAppointment(AppointmentRequestDTO request) {
-        if (!cachedPatientRepository.existsById(request.patientId())) {
+        if (!cachedPatientRepository.existsByIdAndDeletedAtIsNull(request.patientId())) {
             throw new IllegalArgumentException("Patient not found");
         }
         checkTime(request, null);
@@ -58,6 +60,12 @@ public class AppointmentService {
 
     public void cancelAppointment(UUID id) {
         appointmentRepository.delete(findAppointment(id));
+    }
+
+    @Transactional
+    public void removePatient(UUID patientId) {
+        appointmentRepository.deleteByPatientId(patientId);
+        cachedPatientRepository.save(CachedPatient.builder().id(patientId).deletedAt(Instant.now()).build());
     }
 
     private Appointment findAppointment(UUID id) {

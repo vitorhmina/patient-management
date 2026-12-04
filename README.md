@@ -135,6 +135,8 @@ GitHub Actions runs all of them on every pull request and every push to `main`.
 3. It calls the billing service over gRPC to open a billing account. If that fails, it puts the request on Kafka instead, and the patient is still created.
 4. It publishes a `patient.created` event on Kafka for the other services.
 
+When a patient is deleted, a `patient.deleted` event closes their billing account and removes their appointments.
+
 ## Design decisions
 
 - **gRPC for billing, Kafka for everything else.** Opening a billing account is a request that needs an answer. The other services only need to know that a patient changed, so they get an event and the patient service doesn't wait for them.

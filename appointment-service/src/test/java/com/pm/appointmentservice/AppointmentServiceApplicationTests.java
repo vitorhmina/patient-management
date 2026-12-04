@@ -126,6 +126,28 @@ class AppointmentServiceApplicationTests {
                 .andExpect(jsonPath("$.message").value("Patient not found"));
     }
 
+    @Test
+    void deletedPatientsLoseTheirAppointmentsAndStayDeleted() throws Exception {
+        UUID id = UUID.randomUUID();
+        send("patient.created", event(id, "Zoe Zimmer"));
+        awaitName(id, "Zoe Zimmer");
+        mockMvc.perform(json(post("/appointments"), id.toString(), "2099-06-01T10:00:00", "2099-06-01T10:30:00"))
+                .andExpect(status().isCreated());
+
+        send("patient.deleted", event(id, ""));
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                mockMvc.perform(get("/appointments?from=2099-06-01T00:00:00&to=2099-06-02T00:00:00"))
+                        .andExpect(jsonPath("$.length()").value(0)));
+
+        // An older event that arrives late doesn't bring the patient back
+        UUID next = UUID.randomUUID();
+        send("patient.updated", event(id, "Zoe Zimmer"));
+        send("patient.updated", event(next, "Next Patient"));
+        awaitName(next, "Next Patient");
+        mockMvc.perform(json(post("/appointments"), id.toString(), "2099-06-01T10:00:00", "2099-06-01T10:30:00"))
+                .andExpect(status().isBadRequest());
+    }
+
     private static MockHttpServletRequestBuilder json(
             MockHttpServletRequestBuilder request, String patientId, String start, String end) {
         return request.contentType(MediaType.APPLICATION_JSON).content("""
