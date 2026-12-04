@@ -5,6 +5,7 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import com.pm.billingservice.service.BillingAccountService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import patient.events.PatientEvent;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.UUID;
@@ -17,6 +18,15 @@ public class KafkaConsumer {
 
     public KafkaConsumer(BillingAccountService billingAccountService) {
         this.billingAccountService = billingAccountService;
+    }
+
+    @KafkaListener(topics = "patient.deleted", groupId = "billing-service")
+    public void consumePatientDeletedEvent(byte[] event) {
+        try {
+            billingAccountService.closeAccount(UUID.fromString(PatientEvent.parseFrom(event).getPatientId()));
+        } catch (InvalidProtocolBufferException e) {
+            log.error("Error deserializing PatientEvent {}", e.getMessage());
+        }
     }
 
     @KafkaListener(topics = "billing-account", groupId = "billing-service")

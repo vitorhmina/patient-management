@@ -22,4 +22,7 @@ public class CachedPatient {
     private String fullName;
     private String email;
     private Instant updatedAt;
+
+    /** Deleted patients keep a row without personal data, so an older event that arrives late can't bring them back. */
+    private Instant deletedAt;
 }
