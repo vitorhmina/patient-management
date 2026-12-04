@@ -115,10 +115,10 @@ cd patient-service
 mvn verify
 ```
 
-The integration tests call the running system through the gateway. They cover login, listing patients, billing accounts, analytics, the API docs and the rate limit:
+The end-to-end tests call the running system through the gateway. They cover login, listing patients, billing accounts, analytics, the API docs and the rate limit:
 
 ```bash
-cd integration-tests
+cd e2e-tests
 mvn test
 ```
 
