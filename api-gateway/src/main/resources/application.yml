@@ -60,6 +60,13 @@ spring:
               filters:
                 - StripPrefix=1
                 - JwtValidation
+            - id: analytics-service-route
+              uri: http://analytics-service:4002
+              predicates:
+                - Path=/api/analytics/**
+              filters:
+                - StripPrefix=1
+                - JwtValidation
             - id: api-docs-appointment-route
               uri: http://appointment-service:4006
               predicates:
