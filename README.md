@@ -15,6 +15,7 @@ flowchart LR
     gateway --> patient[Patient service]
     gateway --> appointment[Appointment service]
     gateway --> billing[Billing service]
+    gateway --> analytics[Analytics service]
     gateway -.->|rate limits| redis[(Redis)]
 
     patient -->|gRPC| billing
@@ -22,13 +23,14 @@ flowchart LR
     patient -->|patient events| kafka{{Kafka}}
     patient -->|billing request, if gRPC fails| kafka
     kafka --> appointment
-    kafka --> analytics[Analytics service]
+    kafka --> analytics
     kafka --> billing
 
     auth --- authdb[(PostgreSQL)]
     patient --- patientdb[(PostgreSQL)]
     appointment --- appointmentdb[(PostgreSQL)]
     billing --- billingdb[(PostgreSQL)]
+    analytics --- analyticsdb[(PostgreSQL)]
 ```
 
 | Service | What it does | Port on your machine |
@@ -38,10 +40,10 @@ flowchart LR
 | Patient service | Create, update, delete, list and search patients | 4000 |
 | Appointment service | Appointments by date range | through the gateway |
 | Billing service | Opens a billing account for each new patient | 4001, gRPC on 9001 |
-| Analytics service | Consumes patient events | none |
+| Analytics service | Counts new patients per day | 4002 |
 | Prometheus, Grafana | Metrics | 9090, 3000 |
 
-Ports 4000, 4001 and 9001 are open for debugging and skip the gateway, so they have no login check.
+Ports 4000, 4001, 4002 and 9001 are open for debugging and skip the gateway, so they have no login check.
 
 ## Run it
 
@@ -97,7 +99,10 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 | PUT | `/api/patients/{id}` | update |
 | DELETE | `/api/patients/{id}` | delete |
 | GET | `/api/billing-accounts/{patientId}` | the patient's billing account |
+| GET | `/api/analytics/new-patients` | new patients per day; `from` and `to`, e.g. `2026-01-31` |
 | GET | `/api/appointments` | `from` and `to`, e.g. `2025-05-01T00:00:00` |
+
+The OpenAPI descriptions are at `/api-docs/auth`, `/api-docs/patients` and `/api-docs/appointments`.
 
 `api-requests/` and `grpc-requests/` have ready-made requests for IntelliJ's HTTP client.
 
@@ -110,7 +115,7 @@ cd patient-service
 mvn verify
 ```
 
-The integration tests call the running system through the gateway. They cover login, listing patients, opening a billing account and the rate limit:
+The integration tests call the running system through the gateway. They cover login, listing patients, billing accounts, analytics, the API docs and the rate limit:
 
 ```bash
 cd integration-tests
@@ -140,8 +145,3 @@ GitHub Actions runs all of them on every pull request and every push to `main`.
 ## Monitoring
 
 Prometheus collects the patient service's metrics, including a counter of cache misses (`custom_redis_cache_miss_total`). To chart them, open Grafana at `localhost:3000` (user and password `admin`) and add a Prometheus data source with the URL `http://prometheus:9090`.
-
-## Known issues
-
-- The OpenAPI pages for patients and appointments (`/api-docs/patients`, `/api-docs/appointments`) return an error. The one for auth works.
-- The analytics service is a placeholder: it only logs events.

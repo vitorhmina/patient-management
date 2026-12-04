@@ -5,6 +5,10 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    healthcheck:
+      test: pg_isready -h localhost -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 2s
+      retries: 30
     ports:
       - '${PATIENT_DB_PORT}:5432'
     networks:
@@ -15,9 +19,12 @@ services:
       context: ./patient-service
       dockerfile: Dockerfile
     depends_on:
-      - patient-service-db
-      - billing-service
-      - kafka
+      patient-service-db:
+        condition: service_healthy
+      billing-service:
+        condition: service_started
+      kafka:
+        condition: service_started
     ports:
       - '4000:4000'
     environment:
@@ -44,8 +51,10 @@ services:
       - '4001:4001'
       - '9001:9001'
     depends_on:
-      - billing-service-db
-      - kafka
+      billing-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://billing-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -61,6 +70,10 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    healthcheck:
+      test: pg_isready -h localhost -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 2s
+      retries: 30
     ports:
       - '${BILLING_DB_PORT}:5432'
     networks:
@@ -94,9 +107,31 @@ services:
     ports:
       - '4002:4002'
     depends_on:
-      - kafka
+      analytics-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://analytics-service-db:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - internal
+
+  analytics-service-db:
+    image: 'postgres:latest'
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    healthcheck:
+      test: pg_isready -h localhost -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 2s
+      retries: 30
+    ports:
+      - '${ANALYTICS_DB_PORT}:5432'
     networks:
       - internal
 
@@ -117,6 +152,10 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    healthcheck:
+      test: pg_isready -h localhost -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 2s
+      retries: 30
     ports:
       - '${USER_DB_PORT}:5432'
     networks:
@@ -127,7 +166,8 @@ services:
       context: ./auth-service
       dockerfile: Dockerfile
     depends_on:
-      - auth-service-db
+      auth-service-db:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://auth-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -166,7 +206,10 @@ services:
       context: ./appointment-service
       dockerfile: Dockerfile
     depends_on:
-      - kafka
+      appointment-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://appointment-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -184,6 +227,10 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    healthcheck:
+      test: pg_isready -h localhost -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 2s
+      retries: 30
     ports:
       - '${APPOINTMENT_DB_PORT}:5432'
     networks:

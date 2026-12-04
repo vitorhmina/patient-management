@@ -10,8 +10,6 @@ import java.util.UUID;
 @Table(name = "users")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
-@Builder
 public class User {
 
     @Id
@@ -27,6 +25,14 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
+
+    @Builder
+    private User(UUID id, String email, String password, Role role) {
+        this.id = id;
+        setEmail(email);
+        setPassword(password);
+        setRole(role);
+    }
 
     public void setEmail(String email) {
         if (email == null ||

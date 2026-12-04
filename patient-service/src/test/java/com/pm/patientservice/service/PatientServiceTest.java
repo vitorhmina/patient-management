@@ -57,7 +57,7 @@ class PatientServiceTest {
 
     @Test
     void createRejectsEmailThatIsAlreadyUsed() {
-        when(patientRepository.existsByEmail("zoe@example.com")).thenReturn(true);
+        when(patientRepository.existsByEmailIgnoreCase("zoe@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> patientService.createPatient(request("Zoe Zimmer")))
                 .isInstanceOf(EmailAlreadyExistsException.class);

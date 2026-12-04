@@ -60,6 +60,15 @@ class PatientControllerTest {
     }
 
     @Test
+    void brokenPatientRuleReturnsBadRequest() throws Exception {
+        when(patientService.createPatient(any())).thenThrow(new IllegalArgumentException("Address too short"));
+
+        mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(COMPLETE))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Address too short"));
+    }
+
+    @Test
     void duplicateEmailReturnsBadRequest() throws Exception {
         when(patientService.createPatient(any())).thenThrow(new EmailAlreadyExistsException("zoe@example.com"));
 
