@@ -4,7 +4,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-public class ApiDocsIntegrationTest {
+public class ApiDocsE2ETest {
 
     @ParameterizedTest
     @ValueSource(strings = {"auth", "patients", "appointments"})

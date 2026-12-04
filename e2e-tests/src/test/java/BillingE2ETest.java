@@ -3,7 +3,7 @@ import static org.hamcrest.Matchers.equalTo;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.Test;
 
-public class BillingIntegrationTest {
+public class BillingE2ETest {
 
     @Test
     public void shouldOpenBillingAccountForNewPatient() {

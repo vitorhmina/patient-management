@@ -2,7 +2,7 @@ import static org.hamcrest.Matchers.notNullValue;
 
 import org.junit.jupiter.api.Test;
 
-public class AuthIntegrationTest {
+public class AuthE2ETest {
 
     @Test
     public void shouldReturnTokenOnValidLogin() {
