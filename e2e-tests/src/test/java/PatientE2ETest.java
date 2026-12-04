@@ -1,6 +1,8 @@
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 public class PatientE2ETest {
@@ -11,6 +13,19 @@ public class PatientE2ETest {
                 .then()
                 .statusCode(200)
                 .body("patients", notNullValue());
+    }
+
+    @Test
+    public void shouldCreateUpdateAndDeletePatient() {
+        String token = Gateway.token();
+        String path = "/api/patients/" + Gateway.createPatient(token);
+        String renamed = Gateway.patient("Renamed Patient", UUID.randomUUID() + "@test.com");
+
+        Gateway.send(() -> Gateway.withJson(token, renamed).put(Gateway.URL + path)).then().statusCode(200);
+        Gateway.get(path, token).then().statusCode(200).body("name", equalTo("Renamed Patient"));
+
+        Gateway.send(() -> Gateway.withToken(token).delete(Gateway.URL + path)).then().statusCode(204);
+        Gateway.get(path, token).then().statusCode(404);
     }
 
     @Test

@@ -72,6 +72,10 @@ public class PatientService {
         );
     }
 
+    public PatientResponseDTO getPatient(UUID id) {
+        return PatientMapper.toDTO(findPatient(id));
+    }
+
     @CacheEvict(value = "patients", allEntries = true)
     public PatientResponseDTO createPatient(PatientRequestDTO patientRequestDTO) {
         if (patientRepository.existsByEmailIgnoreCase(patientRequestDTO.getEmail())) {
@@ -102,7 +106,7 @@ public class PatientService {
     @CacheEvict(value = "patients", allEntries = true)
     public PatientResponseDTO updatePatient(UUID id, PatientRequestDTO patientRequestDTO) {
 
-        Patient patient = patientRepository.findById(id).orElseThrow(() -> new PatientNotFoundException("Patient not found with Id: " + id));
+        Patient patient = findPatient(id);
 
         if (patientRepository.existsByEmailIgnoreCaseAndIdNot(patientRequestDTO.getEmail(), id)) {
             throw new EmailAlreadyExistsException("A patient with this email already exists" + patientRequestDTO.getEmail());
@@ -122,6 +126,11 @@ public class PatientService {
 
     @CacheEvict(value = "patients", allEntries = true)
     public void deletePatient(UUID id) {
-        patientRepository.deleteById(id);
+        patientRepository.delete(findPatient(id));
+    }
+
+    private Patient findPatient(UUID id) {
+        return patientRepository.findById(id)
+                .orElseThrow(() -> new PatientNotFoundException("Patient not found with Id: " + id));
     }
 }
