@@ -20,6 +20,16 @@ public class KafkaConsumer {
         this.billingAccountService = billingAccountService;
     }
 
+    /** Covers patients whose billing request never arrived, for example because the patient service crashed. */
+    @KafkaListener(topics = "patient.created", groupId = "billing-service")
+    public void consumePatientCreatedEvent(byte[] event) {
+        try {
+            billingAccountService.openAccount(UUID.fromString(PatientEvent.parseFrom(event).getPatientId()));
+        } catch (InvalidProtocolBufferException e) {
+            log.error("Error deserializing PatientEvent {}", e.getMessage());
+        }
+    }
+
     @KafkaListener(topics = "patient.deleted", groupId = "billing-service")
     public void consumePatientDeletedEvent(byte[] event) {
         try {

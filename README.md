@@ -133,7 +133,7 @@ GitHub Actions runs all of them on every pull request and every push to `main`.
 1. The gateway checks the rate limit, then asks the auth service whether the token is valid.
 2. The patient service checks that the email is new, then saves the patient together with a `patient.created` event.
 3. It calls the billing service over gRPC to open a billing account. If that fails, it puts the request on Kafka instead, and the patient is still created.
-4. A background job sends the event to Kafka for the other services.
+4. A background job sends the event to Kafka for the other services. Billing also uses it to open the account if the request in step 3 never arrived.
 
 When a patient is deleted, a `patient.deleted` event closes their billing account and removes their appointments.
 
