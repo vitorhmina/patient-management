@@ -51,17 +51,10 @@ jobs:
           cp .env.example .env
           echo "JWT_SECRET=$(openssl rand -base64 32)" >> .env
           docker compose up --build --detach api-gateway auth-service patient-service appointment-service analytics-service redis
-      - name: Wait until patients can be listed
+      - name: Wait until all six services have started
         run: |
-          for attempt in $(seq 60); do
-            token=$(curl -s localhost:4004/auth/login -H "Content-Type: application/json" \
-              -d '{"email":"testuser@test.com","password":"password123"}' | jq -r '.token // empty' || true)
-            if [ -n "$token" ] && curl -sf -o /dev/null -H "Authorization: Bearer $token" localhost:4004/api/patients; then
-              exit 0
-            fi
-            sleep 5
-          done
-          exit 1
+          timeout 300 bash -c '
+            until [ "$(docker compose logs | grep -c "Started .*Application")" -ge 6 ]; do sleep 5; done'
       - run: mvn -B test
         working-directory: integration-tests
       - name: Show service logs
