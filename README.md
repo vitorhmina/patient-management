@@ -39,30 +39,11 @@ The first build downloads every dependency and can take 15 minutes. The services
 
 ### Try it
 
-Log in with the sample user and keep the token:
+Use [Postman](https://www.postman.com/downloads/):
 
-```bash
-TOKEN=$(curl -s localhost:4004/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"testuser@test.com","password":"password123"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
-```
-
-List patients, two per page, with names from Z to A:
-
-```bash
-curl -H "Authorization: Bearer $TOKEN" "localhost:4004/api/patients?page=1&size=2&sort=desc&sortField=name"
-```
-
-```json
-{"patients":[{"id":"223e4567-...","name":"Sophia Clark", ...}, ...],"page":1,"size":2,"totalPages":8,"totalElements":15}
-```
-
-Create a patient:
-
-```bash
-curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" localhost:4004/api/patients \
-  -d '{"name":"Zoe Zimmer","email":"zoe@example.com","address":"1 Main St","dateOfBirth":"1995-09-09","registeredDate":"2026-01-10"}'
-```
+1. Click **Import** and choose [`postman/patient-management.postman_collection.json`](postman/patient-management.postman_collection.json).
+2. Open **1. Log in** and send **Log in**. It saves the token for the other requests.
+3. Send any other request. They work from top to bottom: create a patient, see their billing account, book an appointment, then check what a receptionist isn't allowed to do.
 
 ### Endpoints
 
