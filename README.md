@@ -95,6 +95,7 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 | POST | `/auth/login` | returns a token, valid for 10 hours |
 | GET | `/auth/validate` | checks a token |
 | GET | `/api/patients` | `page`, `size`, `sort` (`asc` or `desc`), `sortField`, `search` (by name) |
+| GET | `/api/patients/{id}` | one patient |
 | POST | `/api/patients` | create |
 | PUT | `/api/patients/{id}` | update |
 | DELETE | `/api/patients/{id}` | delete |
@@ -115,7 +116,7 @@ cd patient-service
 mvn verify
 ```
 
-The end-to-end tests call the running system through the gateway. They cover login, listing patients, billing accounts, analytics, the API docs and the rate limit:
+The end-to-end tests call the running system through the gateway. They cover login, patients, billing accounts, analytics, the API docs and the rate limit:
 
 ```bash
 cd e2e-tests
