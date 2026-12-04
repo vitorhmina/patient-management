@@ -7,6 +7,8 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import patient.events.PatientEvent;
 
+import java.util.UUID;
+
 @Slf4j
 @Service
 public class KafkaProducer {
@@ -43,6 +45,16 @@ public class KafkaProducer {
             kafkaTemplate.send("patient.updated", event.toByteArray()).get();
         } catch (Exception e) {
             log.error("Error sending PatientUpdated event: {}", event);
+        }
+    }
+
+    public void sendPatientDeletedEvent(UUID patientId) {
+        PatientEvent event = PatientEvent.newBuilder().setPatientId(patientId.toString()).build();
+
+        try {
+            kafkaTemplate.send("patient.deleted", event.toByteArray()).get();
+        } catch (Exception e) {
+            log.error("Error sending PatientDeleted event: {}", event);
         }
     }
 

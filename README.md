@@ -38,7 +38,7 @@ flowchart LR
 | API gateway | Single entry point: routing, token check, rate limiting | 4004 |
 | Auth service | Login and JWT validation | through the gateway |
 | Patient service | Create, update, delete, list and search patients | 4000 |
-| Appointment service | Appointments by date range | through the gateway |
+| Appointment service | Book, change, cancel and list appointments | through the gateway |
 | Billing service | Opens a billing account for each new patient | 4001, gRPC on 9001 |
 | Analytics service | Counts new patients per day | 4002 |
 | Prometheus, Grafana | Metrics | 9090, 3000 |
@@ -88,19 +88,23 @@ curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" local
 
 ### Endpoints
 
-All of them go through the gateway at `localhost:4004`. Everything under `/api` needs the token.
+All of them go through the gateway at `localhost:4004`. Everything under `/api` needs the token. `testuser@test.com` is an admin, and `receptionist@test.com` is a normal user with the same password.
 
 | Method | Path | |
 | --- | --- | --- |
 | POST | `/auth/login` | returns a token, valid for 10 hours |
 | GET | `/auth/validate` | checks a token |
 | GET | `/api/patients` | `page`, `size`, `sort` (`asc` or `desc`), `sortField`, `search` (by name) |
+| GET | `/api/patients/{id}` | one patient |
 | POST | `/api/patients` | create |
 | PUT | `/api/patients/{id}` | update |
-| DELETE | `/api/patients/{id}` | delete |
+| DELETE | `/api/patients/{id}` | delete (admins only) |
 | GET | `/api/billing-accounts/{patientId}` | the patient's billing account |
 | GET | `/api/analytics/new-patients` | new patients per day; `from` and `to`, e.g. `2026-01-31` |
 | GET | `/api/appointments` | `from` and `to`, e.g. `2025-05-01T00:00:00` |
+| POST | `/api/appointments` | book: `patientId`, `startTime`, `endTime`, `reason` |
+| PUT | `/api/appointments/{id}` | change the time or reason |
+| DELETE | `/api/appointments/{id}` | cancel |
 
 The OpenAPI descriptions are at `/api-docs/auth`, `/api-docs/patients` and `/api-docs/appointments`.
 
@@ -115,7 +119,7 @@ cd patient-service
 mvn verify
 ```
 
-The end-to-end tests call the running system through the gateway. They cover login, listing patients, billing accounts, analytics, the API docs and the rate limit:
+The end-to-end tests call the running system through the gateway. They cover login, patients, appointments, billing accounts, analytics, the API docs and the rate limit:
 
 ```bash
 cd e2e-tests
@@ -130,6 +134,8 @@ GitHub Actions runs all of them on every pull request and every push to `main`.
 2. The patient service checks that the email is new and saves the patient.
 3. It calls the billing service over gRPC to open a billing account. If that fails, it puts the request on Kafka instead, and the patient is still created.
 4. It publishes a `patient.created` event on Kafka for the other services.
+
+When a patient is deleted, a `patient.deleted` event closes their billing account and removes their appointments.
 
 ## Design decisions
 

@@ -7,4 +7,8 @@ import java.util.UUID;
 
 public interface CachedPatientRepository extends JpaRepository<CachedPatient, UUID> {
 
+    boolean existsByIdAndDeletedAtIsNull(UUID id);
+
+    boolean existsByIdAndDeletedAtIsNotNull(UUID id);
+
 }

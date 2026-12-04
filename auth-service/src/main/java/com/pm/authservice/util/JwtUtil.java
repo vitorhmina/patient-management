@@ -33,11 +33,14 @@ public class JwtUtil {
                 .compact();
     }
 
-    public void validateToken(String token) {
+    /** Checks the token and returns the user's role. */
+    public String validateToken(String token) {
         try {
-            Jwts.parser().verifyWith((SecretKey) secretKey)
+            return Jwts.parser().verifyWith((SecretKey) secretKey)
                     .build()
-                    .parseSignedClaims(token);
+                    .parseSignedClaims(token)
+                    .getPayload()
+                    .get("role", String.class);
         } catch (SignatureException e) {
             throw new JwtException("Invalid JWT signature");
         } catch (JwtException e) {

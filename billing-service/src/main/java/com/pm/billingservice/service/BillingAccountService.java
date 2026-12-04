@@ -32,6 +32,13 @@ public class BillingAccountService {
         });
     }
 
+    /** Also works if the request to open the account hasn't arrived yet: that request then finds it already closed. */
+    public void closeAccount(UUID patientId) {
+        BillingAccount account = openAccount(patientId);
+        account.close();
+        repository.save(account);
+    }
+
     public Optional<BillingAccount> findAccount(UUID patientId) {
         return repository.findByPatientId(patientId);
     }

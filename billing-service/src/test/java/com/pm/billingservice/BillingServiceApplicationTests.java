@@ -22,6 +22,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import patient.events.PatientEvent;
 
 import java.time.Duration;
 import java.util.Collections;
@@ -77,6 +78,18 @@ class BillingServiceApplicationTests {
         send("billing-account", BillingAccountEvent.newBuilder().setPatientId(patientId.toString()).build().toByteArray());
 
         await().atMost(Duration.ofSeconds(30)).until(() -> accountService.findAccount(patientId).isPresent());
+    }
+
+    @Test
+    void closesTheAccountWhenThePatientIsDeleted() throws Exception {
+        UUID patientId = UUID.randomUUID();
+        String account = openOverGrpc(patientId);
+
+        send("patient.deleted", PatientEvent.newBuilder().setPatientId(patientId.toString()).build().toByteArray());
+
+        await().atMost(Duration.ofSeconds(30))
+                .until(() -> accountService.findAccount(patientId).orElseThrow().getClosedAt() != null);
+        assertThat(openOverGrpc(patientId)).isEqualTo(account);
     }
 
     @Test

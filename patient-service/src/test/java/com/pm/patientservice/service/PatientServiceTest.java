@@ -79,6 +79,17 @@ class PatientServiceTest {
     }
 
     @Test
+    void deleteTellsTheOtherServices() {
+        Patient existing = patient();
+        when(patientRepository.findById(ID)).thenReturn(Optional.of(existing));
+
+        patientService.deletePatient(ID);
+
+        verify(patientRepository).delete(existing);
+        verify(kafkaProducer).sendPatientDeletedEvent(ID);
+    }
+
+    @Test
     void updateRejectsUnknownPatient() {
         when(patientRepository.findById(ID)).thenReturn(Optional.empty());
 

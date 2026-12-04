@@ -27,8 +27,16 @@ public class BillingAccount {
     @Column(nullable = false, updatable = false)
     private Instant openedAt;
 
+    private Instant closedAt;
+
     public BillingAccount(UUID patientId) {
         this.patientId = patientId;
         this.openedAt = Instant.now();
+    }
+
+    public void close() {
+        if (closedAt == null) {
+            closedAt = Instant.now();
+        }
     }
 }

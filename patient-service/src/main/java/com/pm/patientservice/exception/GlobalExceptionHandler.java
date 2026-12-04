@@ -2,6 +2,7 @@ package com.pm.patientservice.exception;
 
 import jakarta.validation.constraints.Email;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -38,7 +39,7 @@ public class GlobalExceptionHandler {
         log.warn("Email address already exists {}", ex.getMessage());
         Map<String, String> errors = new HashMap<>();
         errors.put("message", "Email address already exists");
-        return ResponseEntity.badRequest().body(errors);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errors);
     }
 
     @ExceptionHandler(PatientNotFoundException.class)
@@ -48,6 +49,6 @@ public class GlobalExceptionHandler {
         log.warn("Patient Not Found {}", ex.getMessage());
         Map<String, String> errors = new HashMap<>();
         errors.put("message", "Patient not Found");
-        return ResponseEntity.badRequest().body(errors);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errors);
     }
 }

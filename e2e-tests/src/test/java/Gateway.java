@@ -44,17 +44,25 @@ final class Gateway {
 
     /** Creates a patient with a new email address and returns the patient's id. */
     static String createPatient(String token) {
-        String patient = """
+        String patient = patient("Test Patient", UUID.randomUUID() + "@test.com");
+        return send(() -> withJson(token, patient).post(URL + "/api/patients"))
+                .then().statusCode(201).extract().path("id");
+    }
+
+    static String patient(String name, String email) {
+        return """
           {
-            "name": "Test Patient",
-            "email": "%s@test.com",
+            "name": "%s",
+            "email": "%s",
             "address": "1 Main Street",
             "dateOfBirth": "1995-09-09",
             "registeredDate": "2026-01-10"
           }
-        """.formatted(UUID.randomUUID());
-        return send(() -> withToken(token).contentType("application/json").body(patient).post(URL + "/api/patients"))
-                .then().statusCode(200).extract().path("id");
+        """.formatted(name, email);
+    }
+
+    static RequestSpecification withJson(String token, String body) {
+        return withToken(token).contentType("application/json").body(body);
     }
 
     static void pause() {

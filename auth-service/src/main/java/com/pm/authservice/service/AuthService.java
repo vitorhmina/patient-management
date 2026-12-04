@@ -30,12 +30,12 @@ public class AuthService {
         return token;
     }
 
-    public boolean validateToken(String token) {
+    /** Returns the user's role, or nothing if the token isn't valid. */
+    public Optional<String> validateToken(String token) {
         try {
-            jwtUtil.validateToken(token);
-            return true;
+            return Optional.ofNullable(jwtUtil.validateToken(token));
         } catch (JwtException e){
-            return false;
+            return Optional.empty();
         }
     }
 }
