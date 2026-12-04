@@ -45,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-          cache-dependency-path: integration-tests/pom.xml
+          cache-dependency-path: e2e-tests/pom.xml
       - name: Start the system
         run: |
           cp .env.example .env
@@ -56,7 +56,7 @@ jobs:
           timeout 300 bash -c '
             until [ "$(docker compose logs | grep -c "Started .*Application")" -ge 6 ]; do sleep 5; done'
       - run: mvn -B test
-        working-directory: integration-tests
+        working-directory: e2e-tests
       - name: Show service logs
         if: failure()
         run: docker compose logs --tail 100

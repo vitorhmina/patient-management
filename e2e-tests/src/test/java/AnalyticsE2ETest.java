@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
-public class AnalyticsIntegrationTest {
+public class AnalyticsE2ETest {
 
     @Test
     public void shouldCountNewPatient() {

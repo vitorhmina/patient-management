@@ -3,7 +3,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-public class PatientIntegrationTest {
+public class PatientE2ETest {
 
     @Test
     public void shouldReturnPatientsWithValidToken() {
