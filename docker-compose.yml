@@ -1,3 +1,11 @@
+# The OpenTelemetry agent sends each service's traces, logs and metrics
+x-telemetry: &telemetry
+  JAVA_TOOL_OPTIONS: -javaagent:/app/opentelemetry-javaagent.jar
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4318/v1/traces
+  OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://loki:3100/otlp/v1/logs
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: http://prometheus:9090/api/v1/otlp/v1/metrics
+  OTEL_METRIC_EXPORT_INTERVAL: 15000
+
 services:
   patient-service-db:
     image: 'postgres:latest'
@@ -28,6 +36,7 @@ services:
     ports:
       - '4000:4000'
     environment:
+      <<: *telemetry
       SPRING_DATASOURCE_URL: jdbc:postgresql://patient-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -56,6 +65,7 @@ services:
       kafka:
         condition: service_started
     environment:
+      <<: *telemetry
       SPRING_DATASOURCE_URL: jdbc:postgresql://billing-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -112,6 +122,7 @@ services:
       kafka:
         condition: service_started
     environment:
+      <<: *telemetry
       SPRING_DATASOURCE_URL: jdbc:postgresql://analytics-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -142,6 +153,7 @@ services:
     ports:
       - '4004:4004'
     environment:
+      <<: *telemetry
       AUTH_SERVICE_URL: http://auth-service:4005
     networks:
       - internal
@@ -169,6 +181,7 @@ services:
       auth-service-db:
         condition: service_healthy
     environment:
+      <<: *telemetry
       SPRING_DATASOURCE_URL: jdbc:postgresql://auth-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -186,7 +199,10 @@ services:
       - internal
 
   prometheus:
-    image: 'prom/prometheus:latest'
+    image: 'prom/prometheus:v3.16.0'
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver
     ports:
       - '9090:9090'
     volumes:
@@ -194,10 +210,31 @@ services:
     networks:
       - internal
 
+  tempo:
+    image: 'grafana/tempo:2.10.10'
+    command: -config.file=/etc/tempo.yml
+    ports:
+      - '3200:3200'
+    volumes:
+      - ./monitoring/tempo.yml:/etc/tempo.yml
+    networks:
+      - internal
+
+  loki:
+    image: 'grafana/loki:3.7.11'
+    networks:
+      - internal
+
   grafana:
-    image: 'grafana/grafana:latest'
+    image: 'grafana/grafana:13.3.2'
     ports:
       - '3000:3000'
+    environment:
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/overview.json
+    volumes:
+      - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+      - ./monitoring/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards
     networks:
       - internal
 
@@ -211,6 +248,7 @@ services:
       kafka:
         condition: service_started
     environment:
+      <<: *telemetry
       SPRING_DATASOURCE_URL: jdbc:postgresql://appointment-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}

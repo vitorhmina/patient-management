@@ -14,6 +14,8 @@ FROM eclipse-temurin:21-jdk AS runner
 
 WORKDIR /app
 
+ADD https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar ./opentelemetry-javaagent.jar
+
 COPY --from=builder ./app/target/appointment-service-0.0.1-SNAPSHOT.jar ./app.jar
 
 EXPOSE 4006

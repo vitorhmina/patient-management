@@ -1,5 +1,6 @@
 package com.pm.patientservice.outbox;
 
+import io.opentelemetry.context.Scope;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -26,7 +27,7 @@ public class OutboxSender {
     @Scheduled(fixedDelay = 500)
     public void sendWaitingEvents() throws InterruptedException {
         for (OutboxEvent event : outboxRepository.findTop100ByOrderById()) {
-            try {
+            try (Scope ignored = TraceContext.restore(event.getTraceParent()).makeCurrent()) {
                 kafkaTemplate.send(event.getTopic(), event.getPayload()).get();
             } catch (ExecutionException | RuntimeException e) {
                 log.warn("Kafka is unavailable, event {} will be sent later: {}", event.getId(), e.getMessage());

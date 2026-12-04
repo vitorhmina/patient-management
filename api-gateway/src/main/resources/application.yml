@@ -81,8 +81,3 @@ spring:
                 - Path=/api-docs/appointments
               filters:
                 - RewritePath=/api-docs/appointments,/v3/api-docs
-
-logging:
-  level:
-    org.springframework.cloud.gateway.route.RouteDefinitionLocator: DEBUG
-    org.springframework.cloud.gateway: TRACE

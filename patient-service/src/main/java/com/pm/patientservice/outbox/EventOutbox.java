@@ -43,7 +43,7 @@ public class EventOutbox {
     }
 
     private void add(String topic, byte[] payload) {
-        outboxRepository.save(new OutboxEvent(topic, payload));
+        outboxRepository.save(new OutboxEvent(topic, payload, TraceContext.current()));
     }
 
     private static byte[] toEvent(Patient patient) {
