@@ -59,7 +59,7 @@ jobs:
         run: |
           cp .env.example .env
           echo "JWT_SECRET=$(openssl rand -base64 32)" >> .env
-          docker compose up --no-build --detach api-gateway auth-service patient-service appointment-service analytics-service redis
+          docker compose up --no-build --detach api-gateway auth-service patient-service appointment-service analytics-service redis prometheus tempo loki grafana
       - name: Wait until all six services have started
         run: |
           timeout 300 bash -c '

@@ -24,8 +24,11 @@ public class OutboxEvent {
     @Column(nullable = false)
     private byte[] payload;
 
-    public OutboxEvent(String topic, byte[] payload) {
+    private String traceParent;
+
+    public OutboxEvent(String topic, byte[] payload, String traceParent) {
         this.topic = topic;
         this.payload = payload;
+        this.traceParent = traceParent;
     }
 }
