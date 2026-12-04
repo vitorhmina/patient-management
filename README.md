@@ -8,30 +8,7 @@ A backend for managing patients and their appointments, built as six Spring Boot
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    client([Client]) --> gateway[API gateway]
-    gateway -->|login, token check| auth[Auth service]
-    gateway --> patient[Patient service]
-    gateway --> appointment[Appointment service]
-    gateway --> billing[Billing service]
-    gateway --> analytics[Analytics service]
-    gateway -.->|rate limits| redis[(Redis)]
-
-    patient -->|gRPC| billing
-    patient -.->|cached pages| redis
-    patient -->|patient events| kafka{{Kafka}}
-    patient -->|billing request, if gRPC fails| kafka
-    kafka --> appointment
-    kafka --> analytics
-    kafka --> billing
-
-    auth --- authdb[(PostgreSQL)]
-    patient --- patientdb[(PostgreSQL)]
-    appointment --- appointmentdb[(PostgreSQL)]
-    billing --- billingdb[(PostgreSQL)]
-    analytics --- analyticsdb[(PostgreSQL)]
-```
+![Architecture: a Spring Cloud Gateway in front of five Spring Boot services, which use PostgreSQL, Redis, gRPC and Kafka](docs/architecture.svg)
 
 | Service | What it does | Port on your machine |
 | --- | --- | --- |
