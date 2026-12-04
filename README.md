@@ -99,6 +99,8 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 | GET | `/api/billing-accounts/{patientId}` | the patient's billing account |
 | GET | `/api/appointments` | `from` and `to`, e.g. `2025-05-01T00:00:00` |
 
+The OpenAPI descriptions are at `/api-docs/auth`, `/api-docs/patients` and `/api-docs/appointments`.
+
 `api-requests/` and `grpc-requests/` have ready-made requests for IntelliJ's HTTP client.
 
 ### Tests
@@ -143,5 +145,4 @@ Prometheus collects the patient service's metrics, including a counter of cache 
 
 ## Known issues
 
-- The OpenAPI pages for patients and appointments (`/api-docs/patients`, `/api-docs/appointments`) return an error. The one for auth works.
 - The analytics service is a placeholder: it only logs events.
