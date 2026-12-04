@@ -4,11 +4,11 @@
 
 A backend for managing patients and their appointments, built as six Spring Boot microservices. They talk to each other over REST, gRPC and Kafka, behind one API gateway that handles login checks and rate limiting.
 
-**Stack:** Java 21, Spring Boot 4, Spring Cloud Gateway, Kafka, gRPC, PostgreSQL, Redis, Resilience4j, Prometheus, Grafana, Docker Compose
+**Stack:** Java 21, Spring Boot 4, Spring Cloud Gateway, Kafka, gRPC, PostgreSQL, Redis, Resilience4j, OpenTelemetry, Tempo, Loki, Prometheus, Grafana, Docker Compose
 
 ## Architecture
 
-![Architecture: a Spring Cloud Gateway in front of five Spring Boot services, which use PostgreSQL, Redis, gRPC and Kafka](docs/architecture.svg)
+![Architecture: a Spring Cloud Gateway in front of five Spring Boot services, which use PostgreSQL, Redis, gRPC and Kafka, with OpenTelemetry sending traces, logs and metrics to Grafana](docs/architecture.svg)
 
 | Service | What it does | Port on your machine |
 | --- | --- | --- |
@@ -18,7 +18,8 @@ A backend for managing patients and their appointments, built as six Spring Boot
 | Appointment service | Book, change, cancel and list appointments | through the gateway |
 | Billing service | Opens a billing account for each new patient | 4001, gRPC on 9001 |
 | Analytics service | Counts new patients per day | 4002 |
-| Prometheus, Grafana | Metrics | 9090, 3000 |
+| Grafana | Dashboard for traces, logs and metrics | 3000 |
+| Tempo, Prometheus | Traces and metrics | 3200, 9090 |
 
 Ports 4000, 4001, 4002 and 9001 are open for debugging and skip the gateway, so they have no login check.
 
@@ -128,4 +129,10 @@ When a patient is deleted, a `patient.deleted` event closes their billing accoun
 
 ## Monitoring
 
-Prometheus collects the patient service's metrics, including a counter of cache misses (`custom_redis_cache_miss_total`). To chart them, open Grafana at `localhost:3000` (user and password `admin`) and add a Prometheus data source with the URL `http://prometheus:9090`.
+Open Grafana at `localhost:3000` (user and password `admin`). It starts with this dashboard:
+
+![Grafana dashboard with requests per second, response times, failed requests, memory, latest requests and warnings](docs/dashboard.png)
+
+Every service runs with the OpenTelemetry agent, which sends traces to Tempo, logs to Loki and metrics to Prometheus. Click a request under "Latest requests" to follow it through the services. A new patient can be followed from the gateway to the services that receive the Kafka event.
+
+Prometheus also counts cache misses in the patient service (`custom_redis_cache_miss_total`).
