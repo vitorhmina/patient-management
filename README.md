@@ -126,7 +126,7 @@ GitHub Actions runs all of them on every pull request and every push to `main`.
 ## Design decisions
 
 - **gRPC for billing, Kafka for everything else.** Opening a billing account is a request that needs an answer. The other services only need to know that a patient changed, so they get an event and the patient service doesn't wait for them.
-- **A circuit breaker around billing.** When billing keeps failing, Resilience4j stops calling it for 10 seconds and requests go straight to the Kafka fallback.
+- **A time limit and a circuit breaker around billing.** Each call gets 3 seconds. When billing keeps failing, Resilience4j stops calling it for 10 seconds and requests go straight to the Kafka fallback.
 - **The appointment service keeps its own copy of patient names.** It can show appointments without calling the patient service, so it works even when that service is down. The cost is that names can be briefly out of date.
 - **A database per service.** No service reads another one's tables, so each can change its own schema.
 - **Login checks and rate limits in the gateway.** They're written once instead of in every service. Each IP address gets 5 requests per second, counted in Redis so the limit holds with several gateways.
@@ -141,5 +141,4 @@ Prometheus collects the patient service's metrics, including a counter of cache 
 
 - A new or changed patient can take up to 10 minutes to show in the patient list, because the cache isn't cleared on changes.
 - The OpenAPI pages for patients and appointments (`/api-docs/patients`, `/api-docs/appointments`) return an error. The one for auth works.
-- While billing is down, creating a patient can take 30 seconds, because the gRPC call has no time limit.
 - Billing and analytics are placeholders: billing always returns the same account number, and analytics only logs events.
