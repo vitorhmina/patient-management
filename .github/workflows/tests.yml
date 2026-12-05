@@ -64,6 +64,8 @@ jobs:
         run: |
           timeout 300 bash -c '
             until [ "$(docker compose logs | grep -c "Started .*Application")" -ge 6 ]; do sleep 5; done'
+      - name: Send every request in the Postman collection
+        run: npx --yes newman@6 run postman/patient-management.postman_collection.json --delay-request 1000
       - run: mvn -B test
         working-directory: e2e-tests
       - name: Show service logs

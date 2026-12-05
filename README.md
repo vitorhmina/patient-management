@@ -14,14 +14,14 @@ A backend for managing patients and their appointments, built as six Spring Boot
 | --- | --- | --- |
 | API gateway | Single entry point: routing, token check, rate limiting | 4004 |
 | Auth service | Login and JWT validation | through the gateway |
-| Patient service | Create, update, delete, list and search patients | 4000 |
+| Patient service | Create, update, delete, list and search patients | through the gateway |
 | Appointment service | Book, change, cancel and list appointments | through the gateway |
-| Billing service | Opens a billing account for each new patient | 4001, gRPC on 9001 |
-| Analytics service | Counts new patients per day | 4002 |
+| Billing service | Opens a billing account for each new patient | through the gateway |
+| Analytics service | Counts new patients per day | through the gateway |
 | Grafana | Dashboard for traces, logs and metrics | 3000 |
 | Tempo, Prometheus | Traces and metrics | 3200, 9090 |
 
-Ports 4000, 4001, 4002 and 9001 are open for debugging and skip the gateway, so they have no login check.
+The gateway is the only way into the services, so every request is checked. The databases, Kafka, Redis and the monitoring tools can only be reached from the computer that runs them.
 
 ## Run it
 
@@ -39,30 +39,11 @@ The first build downloads every dependency and can take 15 minutes. The services
 
 ### Try it
 
-Log in with the sample user and keep the token:
+Use [Postman](https://www.postman.com/downloads/):
 
-```bash
-TOKEN=$(curl -s localhost:4004/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"testuser@test.com","password":"password123"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
-```
-
-List patients, two per page, with names from Z to A:
-
-```bash
-curl -H "Authorization: Bearer $TOKEN" "localhost:4004/api/patients?page=1&size=2&sort=desc&sortField=name"
-```
-
-```json
-{"patients":[{"id":"223e4567-...","name":"Sophia Clark", ...}, ...],"page":1,"size":2,"totalPages":8,"totalElements":15}
-```
-
-Create a patient:
-
-```bash
-curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" localhost:4004/api/patients \
-  -d '{"name":"Zoe Zimmer","email":"zoe@example.com","address":"1 Main St","dateOfBirth":"1995-09-09","registeredDate":"2026-01-10"}'
-```
+1. Click **Import** and choose [`postman/patient-management.postman_collection.json`](postman/patient-management.postman_collection.json).
+2. Open **1. Log in** and send **Log in**. It saves the token for the other requests.
+3. Send any other request. They work from top to bottom: create a patient, see their billing account, book an appointment, then check what a receptionist isn't allowed to do.
 
 ### Endpoints
 
@@ -86,7 +67,7 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 
 The OpenAPI descriptions are at `/api-docs/auth`, `/api-docs/patients` and `/api-docs/appointments`.
 
-`api-requests/` and `grpc-requests/` have ready-made requests for IntelliJ's HTTP client.
+`api-requests/` has ready-made requests for IntelliJ's HTTP client.
 
 ### Tests
 
