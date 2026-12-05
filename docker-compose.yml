@@ -38,8 +38,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://patient-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      SPRING_SQL_INIT_MODE: always
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/sample-data
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       BILLING_SERVICE_ADDRESS: billing-service
       BILLING_SERVICE_GRPC_PORT: 9001
@@ -64,7 +63,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://billing-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     networks:
       - internal
@@ -118,7 +116,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://analytics-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     networks:
       - internal
@@ -177,8 +174,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://auth-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      SPRING_SQL_INIT_MODE: always
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/sample-data
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - internal
@@ -244,8 +240,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://appointment-service-db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      SPRING_SQL_INIT_MODE: always
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/sample-data
 
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     networks:

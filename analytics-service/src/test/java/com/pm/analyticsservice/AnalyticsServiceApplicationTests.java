@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Testcontainers
 @AutoConfigureMockMvc
-@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=update")
+@SpringBootTest
 class AnalyticsServiceApplicationTests {
 
     @Container

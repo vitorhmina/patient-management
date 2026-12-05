@@ -35,8 +35,7 @@ import static org.mockito.Mockito.verify;
 @Testcontainers
 @DirtiesContext // stops the service before its containers
 @SpringBootTest(properties = {
-        "spring.jpa.hibernate.ddl-auto=update",
-        "spring.sql.init.mode=always",
+        "spring.flyway.locations=classpath:db/migration,classpath:db/sample-data",
         "grpc.server.port=-1"
 })
 class PatientServiceApplicationTests {

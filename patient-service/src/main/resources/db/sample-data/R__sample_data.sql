@@ -1,15 +1,6 @@
--- Ensure the 'patient' table exists
-CREATE TABLE IF NOT EXISTS patient
-(
-    id              UUID PRIMARY KEY,
-    name            VARCHAR(255)        NOT NULL,
-    email           VARCHAR(255) UNIQUE NOT NULL,
-    address         VARCHAR(255)        NOT NULL,
-    date_of_birth   DATE                NOT NULL,
-    registered_date DATE                NOT NULL
-    );
+-- Sample data for trying the system. Only loaded when db/sample-data is in spring.flyway.locations.
+-- Flyway runs it again whenever this file changes, so every insert skips rows that already exist.
 
--- Insert well-known UUIDs for specific patients
 INSERT INTO patient (id, name, email, address, date_of_birth, registered_date)
 SELECT '123e4567-e89b-12d3-a456-426614174000',
        'John Doe',
@@ -65,7 +56,6 @@ SELECT '123e4567-e89b-12d3-a456-426614174004',
                   FROM patient
                   WHERE id = '123e4567-e89b-12d3-a456-426614174004');
 
--- Insert well-known UUIDs for specific patients
 INSERT INTO patient (id, name, email, address, date_of_birth, registered_date)
 SELECT '223e4567-e89b-12d3-a456-426614174005',
        'Michael Green',

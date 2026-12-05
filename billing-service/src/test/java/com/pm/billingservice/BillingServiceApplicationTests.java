@@ -38,7 +38,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 @Testcontainers
-@SpringBootTest(properties = {"grpc.server.port=0", "spring.jpa.hibernate.ddl-auto=update"})
+@SpringBootTest(properties = "grpc.server.port=0")
 class BillingServiceApplicationTests {
 
     @Container
