@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Runs the service with a real database and Kafka, set up as in docker-compose.yml. */
 @Testcontainers
 @AutoConfigureMockMvc
-@SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=update", "spring.sql.init.mode=always"})
+@SpringBootTest(properties = "spring.flyway.locations=classpath:db/migration,classpath:db/sample-data")
 class AppointmentServiceApplicationTests {
 
     private static final String JOHN = "123e4567-e89b-12d3-a456-426614174000";

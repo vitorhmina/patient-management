@@ -31,7 +31,7 @@ final class Gateway {
     }
 
     static String token() {
-        return login("testuser@test.com", "password123").then().statusCode(200).extract().path("token");
+        return login("testuser@test.com", "password123").then().statusCode(200).extract().path("accessToken");
     }
 
     static RequestSpecification withToken(String token) {

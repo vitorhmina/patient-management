@@ -1,18 +1,5 @@
-CREATE TABLE IF NOT EXISTS cached_patient(
-    id UUID PRIMARY KEY,
-    full_name TEXT,
-    email TEXT,
-    updated_at TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS appointment(
-    id UUID PRIMARY KEY,
-    patient_id UUID,
-    start_time TIMESTAMP,
-    end_time TIMESTAMP,
-    reason TEXT,
-    version BIGINT DEFAULT 0 NOT NULL
-);
+-- Sample data for trying the system. Only loaded when db/sample-data is in spring.flyway.locations.
+-- Flyway runs it again whenever this file changes, so every insert skips rows that already exist.
 
 INSERT INTO cached_patient(id, full_name, email, updated_at)
 SELECT
@@ -55,7 +42,6 @@ WHERE NOT EXISTS (
     SELECT 1 FROM appointment WHERE id = '11111111-1111-1111-1111-111111111111'
 );
 
-
 INSERT INTO appointment(id, patient_id, start_time, end_time, reason, version)
 SELECT
     '22222222-2222-2222-2222-222222222222',
@@ -67,6 +53,3 @@ SELECT
 WHERE NOT EXISTS (
     SELECT 1 FROM appointment WHERE id = '22222222-2222-2222-2222-222222222222'
 );
-
-ALTER TABLE appointment DROP CONSTRAINT IF EXISTS appointment_unique_patient_start;
-ALTER TABLE appointment ADD CONSTRAINT appointment_unique_patient_start UNIQUE (patient_id, start_time);

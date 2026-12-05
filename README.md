@@ -4,7 +4,7 @@
 
 A backend for managing patients and their appointments, built as six Spring Boot microservices. They talk to each other over REST, gRPC and Kafka, behind one API gateway that handles login checks and rate limiting.
 
-**Stack:** Java 21, Spring Boot 4, Spring Cloud Gateway, Kafka, gRPC, PostgreSQL, Redis, Resilience4j, OpenTelemetry, Tempo, Loki, Prometheus, Grafana, Docker Compose
+**Stack:** Java 21, Spring Boot 4, Spring Cloud Gateway, Kafka, gRPC, PostgreSQL, Flyway, Redis, Resilience4j, OpenTelemetry, Tempo, Loki, Prometheus, Grafana, Docker Compose
 
 ## Architecture
 
@@ -13,7 +13,7 @@ A backend for managing patients and their appointments, built as six Spring Boot
 | Service | What it does | Port on your machine |
 | --- | --- | --- |
 | API gateway | Single entry point: routing, token check, rate limiting | 4004 |
-| Auth service | Login and JWT validation | through the gateway |
+| Auth service | Login, refresh tokens, logout and JWT validation | through the gateway |
 | Patient service | Create, update, delete, list and search patients | through the gateway |
 | Appointment service | Book, change, cancel and list appointments | through the gateway |
 | Billing service | Opens a billing account for each new patient | through the gateway |
@@ -22,6 +22,8 @@ A backend for managing patients and their appointments, built as six Spring Boot
 | Tempo, Prometheus | Traces and metrics | 3200, 9090 |
 
 The gateway is the only way into the services, so every request is checked. The databases, Kafka, Redis and the monitoring tools can only be reached from the computer that runs them.
+
+Each service has its own database, and Flyway creates its tables from the scripts in `src/main/resources/db/migration`. Docker Compose also loads some sample patients, appointments and users from `db/sample-data`.
 
 ## Run it
 
@@ -42,7 +44,7 @@ The first build downloads every dependency and can take 15 minutes. The services
 Use [Postman](https://www.postman.com/downloads/):
 
 1. Click **Import** and choose [`postman/patient-management.postman_collection.json`](postman/patient-management.postman_collection.json).
-2. Open **1. Log in** and send **Log in**. It saves the token for the other requests.
+2. Open **1. Log in** and send **Log in**. It saves the tokens for the other requests.
 3. Send any other request. They work from top to bottom: create a patient, see their billing account, book an appointment, then check what a receptionist isn't allowed to do.
 
 ### Endpoints
@@ -51,7 +53,9 @@ All of them go through the gateway at `localhost:4004`. Everything under `/api` 
 
 | Method | Path | |
 | --- | --- | --- |
-| POST | `/auth/login` | returns a token, valid for 10 hours |
+| POST | `/auth/login` | returns an access token, valid for 15 minutes, and a refresh token |
+| POST | `/auth/refresh` | swaps a refresh token for new tokens; each one works once |
+| POST | `/auth/logout` | ends the login, so its tokens stop working straight away |
 | GET | `/auth/validate` | checks a token |
 | GET | `/api/patients` | `page`, `size`, `sort` (`asc` or `desc`), `sortField`, `search` (by name) |
 | GET | `/api/patients/{id}` | one patient |
@@ -105,6 +109,7 @@ When a patient is deleted, a `patient.deleted` event closes their billing accoun
 - **An outbox for events.** Events are saved in the same database transaction as the change they describe, and sent to Kafka afterwards. If Kafka is down, they wait instead of getting lost.
 - **A database per service.** No service reads another one's tables, so each can change its own schema.
 - **Login checks and rate limits in the gateway.** They're written once instead of in every service. Each IP address gets 5 requests per second, counted in Redis so the limit holds with several gateways.
+- **Short access tokens, refresh tokens that work once, and real logout.** Access tokens last 15 minutes. A new one comes from the refresh token, which is replaced every time. If an old refresh token is used again, someone has copied it, so the whole login ends. Refresh tokens are stored only as SHA-256 hashes. Each access token names its login, and the auth service checks that the login hasn't ended, so logging out works at once instead of when the token expires.
 - **Patient pages cached in Redis for 10 minutes.** Any change to a patient clears them. Searches aren't cached, because they rarely repeat.
 - **Protobuf for events as well as gRPC.** Events have a defined schema and stay small.
 

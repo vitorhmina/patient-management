@@ -24,6 +24,10 @@
       "value": ""
     },
     {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
       "key": "receptionistToken",
       "value": ""
     },
@@ -57,7 +61,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Answers 200', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code < 300) pm.collectionVariables.set('token', pm.response.json().token);"
+                  "if (pm.response.code < 300) pm.collectionVariables.set('token', pm.response.json().accessToken);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('refreshToken', pm.response.json().refreshToken);"
                 ]
               }
             }
@@ -75,7 +80,7 @@
                 "login"
               ]
             },
-            "description": "The sample user is an admin.",
+            "description": "The sample user is an admin. Returns an access token, which lasts 15 minutes, and a refresh token for getting new ones.",
             "auth": {
               "type": "noauth"
             },
@@ -115,6 +120,51 @@
                 "auth",
                 "validate"
               ]
+            }
+          }
+        },
+        {
+          "name": "Get new tokens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Answers 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', pm.response.json().refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{url}}/auth/refresh",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Swaps the refresh token for a new access token and refresh token. Each refresh token works once: sending the same one again ends the login.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
@@ -569,7 +619,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Answers 200', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code < 300) pm.collectionVariables.set('receptionistToken', pm.response.json().token);"
+                  "if (pm.response.code < 300) pm.collectionVariables.set('receptionistToken', pm.response.json().accessToken);"
                 ]
               }
             }
@@ -669,6 +719,81 @@
               ]
             },
             "description": "Also closes the billing account and removes the appointments."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Log out",
+      "item": [
+        {
+          "name": "Log out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Answers 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{url}}/auth/logout",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Ends the login. The refresh token and the access tokens from it stop working straight away.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The token no longer works",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Answers 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url}}/auth/validate",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "auth",
+                "validate"
+              ]
+            },
+            "description": ""
           }
         }
       ]
