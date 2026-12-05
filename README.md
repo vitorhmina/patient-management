@@ -4,7 +4,7 @@
 
 A backend for managing patients and their appointments, built as six Spring Boot microservices. They talk to each other over REST, gRPC and Kafka, behind one API gateway that handles login checks and rate limiting.
 
-**Stack:** Java 21, Spring Boot 4, Spring Cloud Gateway, Kafka, gRPC, PostgreSQL, Redis, Resilience4j, OpenTelemetry, Tempo, Loki, Prometheus, Grafana, Docker Compose
+**Stack:** Java 21, Spring Boot 4, Spring Cloud Gateway, Kafka, gRPC, PostgreSQL, Flyway, Redis, Resilience4j, OpenTelemetry, Tempo, Loki, Prometheus, Grafana, Docker Compose
 
 ## Architecture
 
@@ -22,6 +22,8 @@ A backend for managing patients and their appointments, built as six Spring Boot
 | Tempo, Prometheus | Traces and metrics | 3200, 9090 |
 
 The gateway is the only way into the services, so every request is checked. The databases, Kafka, Redis and the monitoring tools can only be reached from the computer that runs them.
+
+Each service has its own database, and Flyway creates its tables from the scripts in `src/main/resources/db/migration`. Docker Compose also loads some sample patients, appointments and users from `db/sample-data`.
 
 ## Run it
 
