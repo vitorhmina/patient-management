@@ -29,7 +29,7 @@ import static org.awaitility.Awaitility.await;
 
 @Testcontainers
 @DirtiesContext // stops the service before its containers
-@SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=update", "grpc.server.port=-1"})
+@SpringBootTest(properties = "grpc.server.port=-1")
 class OutboxTest {
 
     @Container
