@@ -8,7 +8,7 @@ A backend for managing patients and their appointments, built as six Spring Boot
 
 ## Architecture
 
-![Architecture: a Spring Cloud Gateway in front of five Spring Boot services, which use PostgreSQL, Redis, gRPC and Kafka, with OpenTelemetry sending traces, logs and metrics to Grafana](docs/architecture.svg)
+![Architecture: a Spring Cloud Gateway in front of five Spring Boot services, which use PostgreSQL, Redis, gRPC and Kafka, with OpenTelemetry sending traces, logs and metrics to Grafana](docs/architecture.drawio.svg)
 
 | Service | What it does | Port on your machine |
 | --- | --- | --- |
